@@ -2,7 +2,7 @@
   "name": "Pause: is this call real?",
   "short_name": "Pause",
   "description": "A calm second opinion during a frightening call. Catches digital-arrest and fake-police scams.",
-  "start_url": "/",
+  "start_url": "/app.html",
   "display": "standalone",
   "background_color": "#f6f4ef",
   "theme_color": "#1f5f8b",
