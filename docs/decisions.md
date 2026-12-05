@@ -17,3 +17,4 @@ Each decision is written the moment Vinay makes it. When one changes, edit its l
 13. **Judged by Hack2Skill's AI on:** code quality, security, efficiency, testing, accessibility, problem-statement alignment.
 14. **Deadline moved to 2:30 PM** (organisers, 5 Dec). Plan: coach mode done by 1:30, submit by 1:45, second attempt kept as backup.
 15. **Live coach mode** (5 Dec, Vinay): on speaker, Pause coaches step by step (ask name and ID, ask station and landline, say "I will call the station back", then the verdict once the caller demands money, codes or secrecy) instead of judging after the first sentences. Coaching is shown silently: nothing is read aloud during the call, because the scammer would hear it.
+16. **Pitch leads with live coach mode only** (5 Dec, Vinay): the 3-tap check is not pitched. It stays in the app (built and tested) as the answer if a judge asks about a single phone.

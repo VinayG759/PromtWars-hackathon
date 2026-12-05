@@ -315,7 +315,8 @@ function renderResult(r, voice = null) {
   show("result");
   icons();
   const spoken = `${r.headline} ${voice?.verdict === "ai_voice" ? "The voice on this call is AI-generated." : ""} ${r.why} ${verdict === "scam" ? "Hang up now. You are allowed to." : ""}`;
-  speak(spoken);
+  // Never spoken automatically: the call may still be on speaker and the caller would hear it.
+  // The person taps "Read it aloud" once the call is over.
   $("read-again").onclick = () => speak(spoken);
 }
 
@@ -418,7 +419,6 @@ function answerCode(outcome) {
   $("code-advice-detail").textContent = advice.detail;
   $("code-advice").hidden = false;
   icons();
-  speak(`${advice.title} ${advice.detail}`);
 }
 
 function loadCodeWord() {
