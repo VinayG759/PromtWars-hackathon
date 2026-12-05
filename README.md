@@ -113,7 +113,7 @@ flowchart LR
    3. Say: *"I will call the station back myself."* Real officers accept this; scammers push back.
    4. Ask for the notice by post, or to come to the station.
 
-   When the caller claims to be **family** (a crying "Ma, it's me", then a "doctor" or "police officer" takes over), the tests change:
+   When the caller claims to be **family** (a "son" whose "phone fell in water" needs Rs 85,000 sent to "friend Rohit's account" before a fee deadline today, and "don't tell Papa"), the tests change:
    1. *"Ask them: what is our family word?"* (or, with no word saved, something only family would know).
    2. Say: *"I will call you back on your number."* Then hang up and call the saved number.
    3. Until that callback works: *"Do not send any money yet."*

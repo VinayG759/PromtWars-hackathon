@@ -65,8 +65,8 @@ No. Nothing is spoken automatically while a call may still be on: not the coachi
 ### 20. What if they never open Pause and just pay on instinct?
 That's the real gap, and it's why the business is a bank SDK. The bank's app sees the transfer, so right before a large payment to a new payee it shows Pause's check: "Did someone just ask you for this money? What is your family word?" That's the one moment every scam has to pass through. It's built as a demo: on the start screen, "Demo: how a bank app would use Pause" opens a generic Demo Bank transfer, and pressing Pay brings up two questions. Any yes means "Stop. Do not pay." **[V: public/lib/paycheck.js, tests]** The real SDK inside a bank's app is the roadmap. **[R]**
 
-### 21. A fake "son" calls crying. What does Pause tell the mother?
-One step at a time, on screen. First: "Ask them: what is our family word? Do not send any money yet." When a "doctor" takes over, it keeps testing. When the "doctor" asks for 50,000 by UPI and says don't tell his father, it says: "Do not send money. Hang up and call your son's saved number yourself." **[V: our live test, 5 Dec]** A forgotten word never means "clone"; a right word never means "pay". **[V: api/coach.js, tests]**
+### 21. A fake "son" asks Ma for money. What does Pause tell her?
+The scenario: a voice note in her son's cloned voice. His "phone fell in water", the college fee deadline is today, send Rs 85,000 to "friend Rohit's account", "don't tell Papa", and "I can't call, I'm in the exam hall". That last line is the trap: it blocks the one check that would expose the clone, a callback. If she uploads the voice note, Pause checks the voice: "Do not send money. This voice is fake. Call them back on the number saved in your phone." **[V: public/app.js; the voice check caught our ElevenLabs clone on the original file]** If it comes as a call, the coach asks for the family word and says "Do not send any money yet" until a callback on his saved number works. **[V: api/coach.js]** A forgotten word never means "clone"; a right word never means "pay". **[V: tests]**
 
 ---
 

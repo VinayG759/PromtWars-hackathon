@@ -8,7 +8,7 @@ Pause coaches someone through a scam call while it is still happening. Put the c
 
 When a "police officer" says you are under digital arrest, Pause says: ask their ID, ask the station's landline, tell them you will call the station back. Real officers are fine with that. The moment the caller asks for money, a code or secrecy, it says: hang up now.
 
-When a voice that sounds like your son says he's had an accident, Pause says: ask for your family word, don't send any money yet, call him back on his saved number. If he forgets the word, it never says "clone", because real people forget things in a panic.
+When your "son" sends a voice note (phone fell in water, fee due today, send Rs 85,000 to a friend's account, don't tell Papa, can't call from the exam hall), Pause checks the voice and says: don't send money, call him back on the number saved in your phone. On a call it asks for your family word, and if he forgets it, it never says "clone", because real people forget things in a panic.
 
 And if the "son" sends a voice note instead, Pause checks the voice itself. It caught my own ElevenLabs clone and named the model and the date I made it. Played through a phone speaker, the same clone fooled both detectors. That's why on calls Pause tests the caller, and on voice notes it tests the voice.
 

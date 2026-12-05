@@ -242,9 +242,9 @@ async function check(text, audio = null) {
 
 function voiceOnlyResult(voice) {
   if (voice?.verdict === "ai_voice") {
-    return { verdict: "scam", headline: "This voice is fake. Hang up.", why: "The voice was made by a computer, not spoken by a person.", tricks: [], say_this: "" };
+    return { verdict: "scam", headline: "Do not send money. This voice is fake.", why: "Call them back on the number saved in your phone.", tricks: [], say_this: "", voiceNote: true };
   }
-  return { verdict: "unclear", headline: "Check before you act.", why: "Call the person back on the number saved in your phone before you send anything.", tricks: [], say_this: "" };
+  return { verdict: "unclear", headline: "Check before you act.", why: "Call the person back on the number saved in your phone before you send anything.", tricks: [], say_this: "", voiceNote: true };
 }
 
 function offlineResult(flags) {
@@ -282,8 +282,8 @@ function renderResult(r, voice = null) {
   // Official-sounding callers: show how to check them for real, outside their call.
   const police = ["digital_arrest", "fake_police", "fake_courier"].includes(r.scam_type) || r.police === true;
   $("verify-box").hidden = verdict === "unclear" || !police;
-  // Only tell the person to hang up when there is a warning sign; otherwise the screen would contradict itself.
-  document.querySelector(".action.hangup").hidden = verdict === "unclear";
+  // Only tell the person to hang up when there is a warning sign and a call to hang up (a voice note has none).
+  document.querySelector(".action.hangup").hidden = verdict === "unclear" || r.voiceNote === true;
   $("verdict-icon").setAttribute("data-lucide", VERDICT_ICON[verdict]);
   $("headline").textContent = r.headline;
   $("why").textContent = r.why;
@@ -315,7 +315,9 @@ function renderResult(r, voice = null) {
 
   show("result");
   icons();
-  const spoken = `${r.headline} ${voice?.verdict === "ai_voice" ? "The voice on this call is AI-generated." : ""} ${r.why} ${verdict === "scam" ? "Hang up now. You are allowed to." : ""}`;
+  const spoken = r.voiceNote
+    ? `${r.headline} ${r.why}`
+    : `${r.headline} ${voice?.verdict === "ai_voice" ? "The voice on this call is AI-generated." : ""} ${r.why} ${verdict === "scam" ? "Hang up now. You are allowed to." : ""}`;
   // Never spoken automatically: the call may still be on speaker and the caller would hear it.
   // The person taps "Read it aloud" once the call is over.
   $("read-again").onclick = () => speak(spoken);
