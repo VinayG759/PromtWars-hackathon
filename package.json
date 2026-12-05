@@ -5,7 +5,6 @@
   "description": "Pause: a calm second opinion for people on a scam call right now. Catches digital-arrest and fake-police scripts and cloned voices.",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
     "test": "node --test tests/*.test.js"
   },
   "engines": {

@@ -1,9 +1,8 @@
-import { test, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import handler, { askCoach, applyFloor } from "../api/coach.js";
 import { findRedFlags } from "../public/lib/redflags.js";
 import { shouldCoach, coachView, nextStep, WAITING, MIN_NEW_CHARS, MIN_GAP_MS } from "../public/lib/coach.js";
-import { createServer } from "../server.js";
 
 function fakeRes() {
   return {
@@ -96,14 +95,6 @@ test("once a scam is called, a calmer later step cannot take it back", () => {
 });
 
 // ---------- Server route ----------
-
-const server = createServer().listen(0);
-after(() => server.close());
-
-test("the server routes /api/coach and rejects empty text with 400", async () => {
-  const res = await fetch(`http://localhost:${server.address().port}/api/coach`, { method: "POST", body: JSON.stringify({ text: "" }) });
-  assert.equal(res.status, 400);
-});
 
 test("the coach prompt carries the family tests and the forgot-the-word rule", async () => {
   const { askCoach } = await import("../api/coach.js");
