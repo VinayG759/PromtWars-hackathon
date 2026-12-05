@@ -104,3 +104,16 @@ test("the server routes /api/coach and rejects empty text with 400", async () =>
   const res = await fetch(`http://localhost:${server.address().port}/api/coach`, { method: "POST", body: JSON.stringify({ text: "" }) });
   assert.equal(res.status, 400);
 });
+
+test("the coach prompt carries the family tests and the forgot-the-word rule", async () => {
+  const { askCoach } = await import("../api/coach.js");
+  let sent;
+  const fetchImpl = async (url, opts) => {
+    sent = JSON.parse(opts.body);
+    return { ok: true, json: async () => ({ content: [{ type: "tool_use", input: { phase: "coach", next: "x", say_this: "", noticed: "", verdict: "unclear" } }] }) };
+  };
+  await askCoach("Ma it's me", { apiKey: "k", fetchImpl });
+  assert.match(sent.system, /what is our family word/);
+  assert.match(sent.system, /never proves a clone/);
+  assert.match(sent.system, /call you back on your number/);
+});
