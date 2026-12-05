@@ -381,6 +381,21 @@ function buildPaid() {
         if (step.action.href.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; }
         a.textContent = step.action.label;
         li.append(a);
+        if (step.id === "call1930") {
+          // Tapping Call 1930 also shows what to say, right under the button: on a phone it stays on
+          // screen during the call; on a laptop it sits next to "Dial 1930 from your phone".
+          const box = document.createElement("div");
+          box.id = "paid-call-script";
+          box.className = "paid-call-script";
+          box.hidden = true;
+          const h = document.createElement("strong");
+          h.textContent = "Read this to the 1930 helpline. Fill in the details below to add them.";
+          const pre = document.createElement("pre");
+          pre.className = "report-text";
+          box.append(h, pre);
+          a.addEventListener("click", () => { box.hidden = false; updateReport(); });
+          li.append(box);
+        }
       }
       return li;
     })
@@ -405,7 +420,10 @@ function buildPaid() {
 function updateReport() {
   const details = Object.fromEntries(new FormData($("paid-form")));
   localStorage.setItem(PAID_KEY, JSON.stringify(details));
-  $("paid-report").textContent = reportText(details);
+  const text = reportText(details);
+  $("paid-report").textContent = text;
+  const script = document.querySelector("#paid-call-script pre");
+  if (script) script.textContent = text;
 }
 
 function showPaid() {

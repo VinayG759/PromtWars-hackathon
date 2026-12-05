@@ -181,3 +181,4 @@ textarea, input[type=tel], input[type=text], .fields input { min-height: 56px; f
 /* Answers are equal choices, so they look equal; red stays for the scam verdict only. */
 .answer.yes, .answer.no { background: #fff; color: var(--calm); border: 3px solid var(--calm); }
 .answer.unsure { border-width: 3px; }
+.paid-call-script { display: grid; gap: .5rem; margin-top: .75rem; padding: 1rem; border: 2px solid var(--calm); border-radius: var(--radius); background: var(--card); }
