@@ -33,6 +33,7 @@ export function quickVerdict(answers = {}) {
   // Isolation or a demand is the scam itself; either one is enough to hang up.
   if (ids.has("isolation") || ids.has("demand")) {
     return {
+      police: ids.has("authority"),
       verdict: "scam",
       headline: "Hang up. This is a scam.",
       why: ids.has("authority")
@@ -44,6 +45,7 @@ export function quickVerdict(answers = {}) {
   }
   if (ids.has("authority") || unsure.length > 0) {
     return {
+      police: ids.has("authority"),
       verdict: "suspicious",
       headline: "Be careful. Check before you act.",
       why: "Hang up and call the office back on a number you find yourself, not the one they give you.",

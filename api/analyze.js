@@ -23,6 +23,7 @@ Rules:
 - Use short, plain English. No jargon. Speak to the person directly ("you").
 - Quote the caller's own words when you point out a trick. Order tricks from most dangerous to least.
 - Look past the wording: name disguised requests (a 'reference number' or 'verification code' is an OTP; a 'temporary', 'refundable' or 'secured' account is the theft) and manipulation (posing as a helper, blocking you from your bank or family).
+- If the caller offers a badge number, ID card, case or FIR number, point out that anyone can make these up and that they prove nothing on a call; the only real check is calling the station back on a number the person finds themselves.
 - Always call the report_verdict tool exactly once.`;
 
 const TOOL = {

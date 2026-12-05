@@ -227,6 +227,9 @@ function renderResult(r, voice = null) {
   const verdict = VERDICT_ICON[r.verdict] ? r.verdict : "unclear";
   $("verdict").className = `verdict ${verdict}`;
   renderCodeWord(verdict);
+  // Official-sounding callers: show how to check them for real, outside their call.
+  const police = ["digital_arrest", "fake_police", "fake_courier"].includes(r.scam_type) || r.police === true;
+  $("verify-box").hidden = verdict === "unclear" || !police;
   // Only tell the person to hang up when there is a warning sign; otherwise the screen would contradict itself.
   document.querySelector(".action.hangup").hidden = verdict === "unclear";
   $("verdict-icon").setAttribute("data-lucide", VERDICT_ICON[verdict]);

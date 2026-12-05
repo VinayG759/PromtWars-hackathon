@@ -30,3 +30,8 @@ test("there are exactly three questions, each short enough to read under stress"
   assert.equal(QUESTIONS.length, 3);
   for (const q of QUESTIONS) assert.ok(q.ask.length < 80, q.id);
 });
+
+test("an official-sounding caller marks the result for the call-the-station check", () => {
+  assert.equal(quickVerdict({ authority: "yes", isolation: "yes", demand: "no" }).police, true);
+  assert.equal(quickVerdict({ authority: "no", isolation: "yes", demand: "no" }).police, false);
+});
