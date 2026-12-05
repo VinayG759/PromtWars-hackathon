@@ -4,7 +4,7 @@
 // once the call has shown enough, the verdict. It is shown silently on screen, because
 // anything read aloud on speakerphone would be heard by the scammer.
 
-import { findRedFlags, verdictFromFlags } from "../public/lib/redflags.js";
+import { findRedFlags, DEMAND_FLAGS } from "../public/lib/redflags.js";
 import { callTool } from "./_claude.js";
 
 const MAX_CHARS = 8000;
@@ -67,15 +67,18 @@ export function askCoach(text, { apiKey, fetchImpl } = {}) {
   });
 }
 
-// The rules are a floor here too: if the on-device rules already see a scam, the coach gives the verdict.
+// The rules are a floor here too, but only for demands: once the caller asks for money, a code,
+// secrecy or staying on the line, the coach gives the verdict whatever the AI said. The scary story
+// alone (police, parcel, Aadhaar) keeps the person testing the caller, one question at a time.
 export function applyFloor(flags, step) {
-  if (verdictFromFlags(flags) !== "scam" || step.phase === "verdict") return step;
+  const demand = flags.find((f) => DEMAND_FLAGS.has(f.id));
+  if (!demand || (step.phase === "verdict" && step.verdict === "scam")) return step;
   return {
     ...step,
     phase: "verdict",
     verdict: "scam",
     next: "Hang up now. This is a scam.",
-    noticed: step.noticed || flags[0]?.trick || "",
+    noticed: step.noticed || demand.trick,
   };
 }
 

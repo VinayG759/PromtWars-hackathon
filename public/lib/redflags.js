@@ -65,6 +65,11 @@ export function findRedFlags(text) {
   return RED_FLAGS.filter((flag) => flag.pattern.test(text)).map(({ id, trick, truth }) => ({ id, trick, truth }));
 }
 
+// Flags that mean the caller is asking for something (money, a code, secrecy, staying on the line),
+// or telling an impossible story ("digital arrest"). The rest (police, parcel, Aadhaar, urgency) are
+// the hook: a scary story is a reason to test the caller, not proof on its own.
+export const DEMAND_FLAGS = new Set(["video_arrest", "secrecy", "stay_on_line", "money_transfer", "remote_access"]);
+
 // A verdict from the flags alone. Used instantly in the browser and as the floor on the server.
 // Two or more flags, or any money/remote-access request next to an authority claim, means scam.
 export function verdictFromFlags(flags) {

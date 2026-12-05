@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import handler, { askCoach, applyFloor } from "../api/coach.js";
 import { findRedFlags } from "../public/lib/redflags.js";
-import { shouldCoach, coachView, nextStep, WAITING, MIN_NEW_CHARS, MIN_GAP_MS } from "../public/lib/coach.js";
+import { shouldCoach, coachView, nextStep, WAITING, MIN_NEW_CHARS, SETTLE_MS, MAX_WAIT_MS } from "../public/lib/coach.js";
 
 function fakeRes() {
   return {
@@ -62,12 +62,32 @@ test("without the AI the coach still gives a step, and the rules floor still app
 
 // ---------- Screen rules ----------
 
-test("the coach asks again only after enough new speech, enough time, and nothing in flight", () => {
-  const base = { textLength: MIN_NEW_CHARS, lastLength: 0, now: MIN_GAP_MS, lastAt: 0, inFlight: false };
+test("the coach reads each turn as soon as the talking pauses", () => {
+  const base = { textLength: 100, lastLength: 0, sinceSpeechMs: SETTLE_MS, sinceCheckMs: 0, inFlight: false };
   assert.equal(shouldCoach(base), true);
-  assert.equal(shouldCoach({ ...base, textLength: MIN_NEW_CHARS - 1 }), false);
-  assert.equal(shouldCoach({ ...base, now: MIN_GAP_MS - 1 }), false);
-  assert.equal(shouldCoach({ ...base, inFlight: true }), false);
+  assert.equal(shouldCoach({ ...base, sinceSpeechMs: SETTLE_MS - 1 }), false, "still talking");
+  assert.equal(shouldCoach({ ...base, textLength: MIN_NEW_CHARS - 1 }), false, "nothing new");
+  assert.equal(shouldCoach({ ...base, inFlight: true }), false, "one request at a time");
+});
+
+test("during a long speech the coach still checks every few seconds", () => {
+  const talking = { textLength: 300, lastLength: 100, sinceSpeechMs: 0, inFlight: false };
+  assert.equal(shouldCoach({ ...talking, sinceCheckMs: MAX_WAIT_MS }), true);
+  assert.equal(shouldCoach({ ...talking, sinceCheckMs: MAX_WAIT_MS - 1 }), false);
+});
+
+test("the scary story alone keeps the person testing; it does not jump to the verdict", () => {
+  const story = "This is Sub Inspector Kadam, Andheri East police, cyber cell. A FedEx parcel booked with your Aadhaar number was stopped at Mumbai customs with passports and MDMA.";
+  const flags = findRedFlags(story);
+  assert.ok(flags.length >= 2, "the rules do see the story");
+  assert.deepEqual(applyFloor(flags, COACH), COACH);
+});
+
+test("each kind of demand turns the coach red on its own", () => {
+  for (const line of ["Do not tell your family about this.", "Please stay on the line with me.", "Transfer the balance to the RBI account.", "Read me the OTP.", "You are under digital arrest."]) {
+    const out = applyFloor(findRedFlags(line), COACH);
+    assert.equal(out.verdict, "scam", line);
+  }
 });
 
 test("a scam verdict turns the card red with one instruction and a See why button", () => {

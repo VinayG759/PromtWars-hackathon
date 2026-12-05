@@ -42,12 +42,16 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognizer = null;
 let listening = false;
 let finalText = "";
+let liveText = "";      // everything heard so far, including the words still being recognised
+let lastSpeechAt = 0;   // when speech-to-text last gave us words
+let coachTimer = null;
 let recorder = null;
 let chunks = [];
 let micStream = null;
 
 function renderLive(interim = "") {
   const text = (finalText + " " + interim).trim();
+  liveText = text;
   $("transcript").textContent = text;
   $("transcript").scrollTop = $("transcript").scrollHeight;
   const flags = findRedFlags(text);
@@ -55,7 +59,6 @@ function renderLive(interim = "") {
     .map((f) => `<span class="chip"><i data-lucide="triangle-alert" aria-hidden="true"></i>${f.trick}</span>`)
     .join("");
   icons();
-  maybeCoach();
 }
 
 // ---------- Live coach: one silent next step on screen while the call goes on ----------
@@ -63,13 +66,14 @@ function renderLive(interim = "") {
 let coach = { step: WAITING, lastLength: 0, lastAt: 0, inFlight: false, session: 0 };
 
 function resetCoach() {
-  coach = { step: WAITING, lastLength: 0, lastAt: 0, inFlight: false, session: coach.session + 1 };
+  coach = { step: WAITING, lastLength: 0, lastAt: Date.now(), inFlight: false, session: coach.session + 1 };
   renderCoach(WAITING);
 }
 
 async function maybeCoach() {
-  const text = finalText.trim();
-  if (!listening || !shouldCoach({ textLength: text.length, lastLength: coach.lastLength, now: Date.now(), lastAt: coach.lastAt, inFlight: coach.inFlight })) return;
+  const text = liveText;
+  const now = Date.now();
+  if (!listening || !shouldCoach({ textLength: text.length, lastLength: coach.lastLength, sinceSpeechMs: now - lastSpeechAt, sinceCheckMs: now - coach.lastAt, inFlight: coach.inFlight })) return;
   const session = coach.session;
   coach.inFlight = true;
   coach.lastLength = text.length;
@@ -114,8 +118,12 @@ function startListening() {
     return;
   }
   finalText = "";
+  liveText = "";
   listening = true;
   resetCoach();
+  // The coach checks twice a second whether a turn of the conversation has just ended.
+  clearInterval(coachTimer);
+  coachTimer = setInterval(maybeCoach, 500);
   renderLive();
   show("listening");
   recognizer = new Recognition();
@@ -129,6 +137,7 @@ function startListening() {
       if (r.isFinal) finalText += " " + r[0].transcript;
       else interim += r[0].transcript;
     }
+    lastSpeechAt = Date.now();
     renderLive(interim);
   };
   // Browsers end recognition after a pause; keep listening until the person stops it.
@@ -170,6 +179,7 @@ function stopRecording() {
 
 function stopListening() {
   listening = false;
+  clearInterval(coachTimer);
   coach.session += 1; // any coach answer still on its way is now stale
   if (recognizer) recognizer.stop();
   return stopRecording();
