@@ -106,6 +106,10 @@ So the voice check works on voice notes and recordings, and through a speaker it
 
 On a live call, the story check and the 3-question check carry the weight **[R]**. A clone can sound perfect on speaker, but it still has to tell the same story to get money: an emergency, secrecy, a payment. Checking the story works whatever the voice sounds like.
 
+## Checking a "police officer" for real
+
+Scammers answer "what is your ID number?" instantly: badge numbers, case numbers, even ID cards held up on video. Anything said on the call is under their control, so Pause treats it as proof of nothing. The AI names it as a trick ("Anyone can make up a badge or case number on a call") and every fake-police result shows a **Check it yourself** card: ask their name, station and case number, hang up, call **112** or the station on a number you find yourself (never the number they give), and ask whether that officer and that case exist. Real police are fine with you calling back. [R]
+
 ## Family code word
 
 A cloned voice of your son can sound perfect, but it does not know the word your family agreed on. The FBI advises families to create a secret word or phrase to verify each other on suspicious calls **[V]** ([FBI PSA I-120324, Dec 2024](https://www.ic3.gov/PSA/2024/PSA241203)). Pause makes the family set one up, and asks for it at the moment of panic ([public/lib/codeword.js](public/lib/codeword.js)).
@@ -173,7 +177,7 @@ Environment variables go in `.env`, which is never committed:
 
 ## Tests
 
-`npm test` uses Node's built-in test runner. There are **55 tests and all of them pass**. They cover:
+`npm test` uses Node's built-in test runner. There are **56 tests and all of them pass**. They cover:
 
 - **Story rules:** a full digital-arrest script comes out as *scam*, an OTP request from a fake "RBI officer" is *scam*, an ordinary family call raises no flags, and one flag alone is only *suspicious*.
 - **AI safety:** the AI cannot lower a *scam* verdict set by the rules but can raise the alarm, the request to Claude forces the `report_verdict` tool call, and the API falls back to the rules when the AI is unavailable.
