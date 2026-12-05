@@ -6,6 +6,10 @@
   <title>Pause: is this call real?</title>
   <meta name="description" content="A calm second opinion for anyone on a frightening call. Pause listens on speaker, catches digital-arrest and fake-police scripts, and tells you what to do next.">
   <link rel="stylesheet" href="/style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="theme-color" content="#1f5f8b">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
   <script type="module" src="/app.js"></script>
 </head>
@@ -23,13 +27,30 @@
       <button id="listen" class="big primary" type="button">
         <i data-lucide="mic" aria-hidden="true"></i><span>Listen to the call</span>
       </button>
+      <button id="quick" class="big outline" type="button">
+        <i data-lucide="hand" aria-hidden="true"></i><span>On this phone? Answer 3 questions</span>
+      </button>
       <button id="show-type" class="link" type="button">Or type what they said</button>
       <form id="type-form" class="type-form" hidden>
         <label for="typed">What is the caller saying?</label>
         <textarea id="typed" rows="4" placeholder="Example: They say they are from the police and I am under arrest..."></textarea>
         <button class="big primary" type="submit"><i data-lucide="shield-check" aria-hidden="true"></i><span>Check this</span></button>
       </form>
+      <label class="link upload" for="voice-file"><i data-lucide="audio-lines" aria-hidden="true"></i> Got a voice note from "family"? Check the voice</label>
+      <input id="voice-file" type="file" accept="audio/*" class="sr-only">
       <button id="example" class="link small" type="button">See an example of a digital-arrest call</button>
+    </section>
+
+    <!-- 1b. Three-tap check: same phone, during any call, no microphone -->
+    <section id="quick-check" class="panel" hidden aria-labelledby="quick-title">
+      <p class="muted" id="quick-step"></p>
+      <h1 id="quick-title"></h1>
+      <div class="answers">
+        <button class="big answer yes" type="button" data-answer="yes"><i data-lucide="check" aria-hidden="true"></i><span>Yes</span></button>
+        <button class="big answer no" type="button" data-answer="no"><i data-lucide="x" aria-hidden="true"></i><span>No</span></button>
+        <button class="big answer unsure" type="button" data-answer="unsure"><i data-lucide="circle-help" aria-hidden="true"></i><span>Not sure</span></button>
+      </div>
+      <button id="quick-cancel" class="link" type="button">Go back</button>
     </section>
 
     <!-- 2. Listening -->
@@ -56,6 +77,10 @@
         <h1 id="headline"></h1>
       </div>
       <p id="why" class="why"></p>
+      <div id="voice-box" class="voice" hidden>
+        <i data-lucide="audio-waveform" aria-hidden="true"></i>
+        <div><strong>Voice check</strong><span id="voice-text"></span></div>
+      </div>
 
       <div class="actions">
         <div class="action hangup">
@@ -86,7 +111,7 @@
     <!-- Family number, set once -->
     <section class="family-setup" aria-labelledby="family-title">
       <h2 id="family-title"><i data-lucide="user-round-check" aria-hidden="true"></i> Your trusted person</h2>
-      <p>Pause calls this person for you when a call looks like a scam.</p>
+      <p>One tap calls this person when a call looks like a scam.</p>
       <form id="family-form" class="row">
         <label class="sr-only" for="family-number">Phone number</label>
         <input id="family-number" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone number, e.g. 98xxxxxxxx">

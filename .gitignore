@@ -8,3 +8,6 @@ build/
 .gstack/
 .gstack/
 *.pdf
+
+.vercel
+/A-v2-relaxed.mp3

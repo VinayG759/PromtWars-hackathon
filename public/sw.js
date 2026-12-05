@@ -1,0 +1,21 @@
+// Keep the app shell available offline so the 3-tap check and the on-device rules work with no network.
+const CACHE = "pause-v1";
+const SHELL = ["/", "/index.html", "/style.css", "/app.js", "/lib/redflags.js", "/lib/quickcheck.js", "/lib/wav.js", "/icon.svg"];
+
+self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))))
+);
+// Network first (fresh code), cache as the fallback. API calls are never cached.
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.pathname.startsWith("/api/")) return;
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        if (res.ok && url.origin === location.origin) caches.open(CACHE).then((c) => c.put(e.request, res.clone()));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
+  );
+});

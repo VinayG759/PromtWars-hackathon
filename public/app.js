@@ -2,9 +2,11 @@
 // Flow: start -> listening (live transcript + instant red flags) -> checking -> result (one clear action, read aloud).
 
 import { findRedFlags } from "./lib/redflags.js";
+import { blobToWav } from "./lib/wav.js";
+import { QUESTIONS, quickVerdict } from "./lib/quickcheck.js";
 
 const $ = (id) => document.getElementById(id);
-const screens = ["start", "listening", "checking", "result"];
+const screens = ["start", "quick-check", "listening", "checking", "result"];
 const FAMILY_KEY = "pause.familyNumber";
 
 const EXAMPLE =
@@ -36,6 +38,9 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognizer = null;
 let listening = false;
 let finalText = "";
+let recorder = null;
+let chunks = [];
+let micStream = null;
 
 function renderLive(interim = "") {
   const text = (finalText + " " + interim).trim();
@@ -83,11 +88,37 @@ function startListening() {
     }
   };
   recognizer.start();
+  startRecording();
+}
+
+// Record the same speaker audio so the voice check can hear whether the caller's voice is AI-generated.
+async function startRecording() {
+  chunks = [];
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+    recorder = new MediaRecorder(micStream);
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.start(1000);
+  } catch {
+    recorder = null; // the story check still works without the voice check
+  }
+}
+
+function stopRecording() {
+  return new Promise((resolve) => {
+    if (!recorder || recorder.state === "inactive") return resolve(chunks.length ? new Blob(chunks, { type: chunks[0].type }) : null);
+    recorder.onstop = () => {
+      micStream?.getTracks().forEach((t) => t.stop());
+      resolve(chunks.length ? new Blob(chunks, { type: chunks[0].type }) : null);
+    };
+    recorder.stop();
+  });
 }
 
 function stopListening() {
   listening = false;
   if (recognizer) recognizer.stop();
+  return stopRecording();
 }
 
 function alertInline(message) {
@@ -103,14 +134,33 @@ function alertInline(message) {
 }
 
 // ---------- Checking ----------
-async function check(text) {
+async function checkVoice(audio) {
+  if (!audio) return null;
+  try {
+    const wav = await blobToWav(audio);
+    const res = await fetch("/api/voice", { method: "POST", headers: { "content-type": "audio/wav" }, body: wav });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function check(text, audio = null) {
   const cleaned = (text || "").trim();
+  if (cleaned.length < 3 && audio) {
+    show("checking");
+    const voice = await checkVoice(audio);
+    renderResult(voiceOnlyResult(voice), voice);
+    return;
+  }
   if (cleaned.length < 3) {
     alertInline("Pause did not hear enough yet. Keep the call on speaker, or type what they said.");
     show("start");
     return;
   }
   show("checking");
+  const voicePromise = checkVoice(audio);
   let result;
   try {
     const res = await fetch("/api/analyze", {
@@ -125,7 +175,14 @@ async function check(text) {
     const flags = findRedFlags(cleaned);
     result = offlineResult(flags);
   }
-  renderResult(result);
+  renderResult(result, await voicePromise);
+}
+
+function voiceOnlyResult(voice) {
+  if (voice?.verdict === "ai_voice") {
+    return { verdict: "scam", headline: "This voice is fake. Hang up.", why: "The voice was made by a computer, not spoken by a person.", tricks: [], say_this: "" };
+  }
+  return { verdict: "unclear", headline: "Check before you act.", why: "Call the person back on the number saved in your phone before you send anything.", tricks: [], say_this: "" };
 }
 
 function offlineResult(flags) {
@@ -141,7 +198,23 @@ function offlineResult(flags) {
 
 const VERDICT_ICON = { scam: "octagon-alert", suspicious: "triangle-alert", unclear: "circle-help" };
 
-function renderResult(r) {
+function renderVoice(voice) {
+  const box = $("voice-box");
+  if (!voice || !voice.verdict) { box.hidden = true; return; }
+  box.hidden = false;
+  box.className = `voice ${voice.verdict}`;
+  const pct = typeof voice.score === "number" ? ` (${Math.round(voice.score * 100)}% sure)` : "";
+  $("voice-text").textContent =
+    voice.verdict === "ai_voice" ? `This voice is AI-generated${pct}. A cloned voice can sound exactly like someone you know.`
+    : voice.verdict === "human" ? "The voice sounds like a real person. A real person can still be a scammer."
+    : "The voice check could not decide. Trust what the caller is asking you to do.";
+}
+
+function renderResult(r, voice = null) {
+  if (voice?.verdict === "ai_voice" && r.verdict !== "scam") {
+    r = { ...r, verdict: "scam", headline: "This voice is fake. Hang up.", why: "The caller's voice was made by a computer. " + (r.why || "") };
+  }
+  renderVoice(voice);
   const verdict = VERDICT_ICON[r.verdict] ? r.verdict : "unclear";
   $("verdict").className = `verdict ${verdict}`;
   $("verdict-icon").setAttribute("data-lucide", VERDICT_ICON[verdict]);
@@ -175,9 +248,36 @@ function renderResult(r) {
 
   show("result");
   icons();
-  const spoken = `${r.headline} ${r.why} ${verdict === "scam" ? "Hang up now. You are allowed to." : ""}`;
+  const spoken = `${r.headline} ${voice?.verdict === "ai_voice" ? "The voice on this call is AI-generated." : ""} ${r.why} ${verdict === "scam" ? "Hang up now. You are allowed to." : ""}`;
   speak(spoken);
   $("read-again").onclick = () => speak(spoken);
+}
+
+// ---------- Three-tap check ----------
+let quickAnswers = {};
+let quickIndex = 0;
+
+function startQuick() {
+  quickAnswers = {};
+  quickIndex = 0;
+  showQuestion();
+  show("quick-check");
+}
+
+function showQuestion() {
+  const q = QUESTIONS[quickIndex];
+  $("quick-step").textContent = `Question ${quickIndex + 1} of ${QUESTIONS.length}`;
+  $("quick-title").textContent = q.ask;
+  speak(q.ask);
+}
+
+function answerQuick(answer) {
+  quickAnswers[QUESTIONS[quickIndex].id] = answer;
+  quickIndex += 1;
+  // Stop early once the answer is clear: a scared person should not tap more than needed.
+  const sofar = quickVerdict(quickAnswers);
+  if (quickIndex >= QUESTIONS.length || sofar.verdict === "scam") renderResult(sofar);
+  else showQuestion();
 }
 
 // ---------- Trusted family number ----------
@@ -201,12 +301,17 @@ document.addEventListener("DOMContentLoaded", () => {
   icons();
   loadFamily();
   $("listen").onclick = startListening;
+  $("quick").onclick = startQuick;
+  $("quick-cancel").onclick = () => { window.speechSynthesis?.cancel(); show("start"); };
+  for (const b of document.querySelectorAll("[data-answer]")) b.onclick = () => answerQuick(b.dataset.answer);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   $("show-type").onclick = () => { $("type-form").hidden = false; $("typed").focus(); };
   $("type-form").onsubmit = (e) => { e.preventDefault(); check($("typed").value); };
   $("example").onclick = () => { $("type-form").hidden = false; $("typed").value = EXAMPLE; $("typed").focus(); };
-  $("check").onclick = () => { stopListening(); check($("transcript").textContent); };
+  $("check").onclick = async () => { const audio = await stopListening(); check($("transcript").textContent, audio); };
   $("cancel").onclick = () => { stopListening(); show("start"); };
   $("again").onclick = () => { window.speechSynthesis?.cancel(); $("typed").value = ""; show("start"); };
+  $("voice-file").onchange = (e) => { const f = e.target.files[0]; if (f) check("", f); e.target.value = ""; };
   $("family-form").onsubmit = (e) => {
     e.preventDefault();
     const n = $("family-number").value.replace(/[^\d+]/g, "");

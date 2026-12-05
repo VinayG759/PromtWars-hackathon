@@ -1,0 +1,14 @@
+{
+  "name": "Pause: is this call real?",
+  "short_name": "Pause",
+  "description": "A calm second opinion during a frightening call. Catches digital-arrest and fake-police scams.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#1f5f8b",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

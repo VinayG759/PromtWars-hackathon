@@ -92,3 +92,18 @@ textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .pulse, .spinner { animation: none; } }
+
+.upload { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.upload svg { width: 1.2rem; height: 1.2rem; }
+.voice { display: flex; gap: .9rem; align-items: center; padding: 1rem 1.1rem; border-radius: 14px; background: var(--ok-soft); }
+.voice svg { width: 1.8rem; height: 1.8rem; flex: none; color: var(--calm); }
+.voice span { display: block; }
+.voice.ai_voice { background: var(--danger-soft); color: var(--danger); }
+.voice.ai_voice svg { color: var(--danger); }
+
+.outline { background: #fff; color: var(--calm); border: 2px solid var(--calm); }
+.answers { display: grid; gap: .75rem; }
+.answer.yes { background: var(--danger); color: #fff; }
+.answer.no { background: var(--calm); color: #fff; }
+.answer.unsure { background: #fff; color: var(--ink); border: 2px solid #cfd6df; }
+#quick-step { font-weight: 600; }
