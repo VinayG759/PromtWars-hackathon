@@ -7,11 +7,13 @@ import { QUESTIONS, quickVerdict } from "./lib/quickcheck.js";
 import { STEPS, FIELDS, reportText } from "./lib/recovery.js";
 import { ASK, adviceFor, validateWord } from "./lib/codeword.js";
 import { shouldCoach, coachView, nextStep, WAITING } from "./lib/coach.js";
+import { toIndianMobile } from "./lib/phone.js";
 import * as PauseKit from "./sdk/pause-check.js";
 
 const $ = (id) => document.getElementById(id);
 const screens = ["start", "quick-check", "paid-help", "bank-demo", "listening", "checking", "result"];
 const FAMILY_KEY = "pause.familyNumber";
+const MY_KEY = "pause.myNumber";
 
 const EXAMPLE =
   "Hello, this is Inspector Vikram Singh from Mumbai Police cyber crime branch. A FedEx parcel booked on your Aadhaar was seized with drugs. " +
@@ -43,7 +45,6 @@ let recognizer = null;
 let listening = false;
 let finalText = "";
 let liveText = "";      // everything heard so far, including the words still being recognised
-let lastSpeechAt = 0;   // when speech-to-text last gave us words
 let coachTimer = null;
 let recorder = null;
 let chunks = [];
@@ -63,23 +64,25 @@ function renderLive(interim = "") {
 
 // ---------- Live coach: one silent next step on screen while the call goes on ----------
 // Never spoken: on speakerphone the caller would hear it.
-let coach = { step: WAITING, lastLength: 0, lastAt: 0, inFlight: false, session: 0 };
+let coach = { step: WAITING, lastLength: 0, lastFinalLength: 0, lastAt: 0, inFlight: false, session: 0 };
 
 function resetCoach() {
-  coach = { step: WAITING, lastLength: 0, lastAt: Date.now(), inFlight: false, session: coach.session + 1 };
+  coach = { step: WAITING, lastLength: 0, lastFinalLength: 0, lastAt: Date.now(), inFlight: false, session: coach.session + 1 };
   renderCoach(WAITING);
 }
 
 async function maybeCoach() {
   const text = liveText;
   const now = Date.now();
-  if (!listening || !shouldCoach({ textLength: text.length, lastLength: coach.lastLength, sinceSpeechMs: now - lastSpeechAt, sinceCheckMs: now - coach.lastAt, inFlight: coach.inFlight })) return;
+  const finalLength = finalText.length;
+  if (!listening || !shouldCoach({ textLength: text.length, lastLength: coach.lastLength, finalLength, lastFinalLength: coach.lastFinalLength, sinceCheckMs: now - coach.lastAt, inFlight: coach.inFlight })) return;
   const session = coach.session;
   coach.inFlight = true;
   coach.lastLength = text.length;
+  coach.lastFinalLength = finalLength;
   coach.lastAt = Date.now();
   try {
-    const res = await fetch("/api/coach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+    const res = await fetch("/api/coach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, last_hint: coach.step.next }) });
     if (!res.ok) throw new Error(`status ${res.status}`);
     const step = await res.json();
     if (session !== coach.session || !listening) return; // stale: the person stopped or restarted
@@ -121,7 +124,7 @@ function startListening() {
   liveText = "";
   listening = true;
   resetCoach();
-  // The coach checks twice a second whether a turn of the conversation has just ended.
+  // Twice a second the coach checks whether a sentence has just been finished.
   clearInterval(coachTimer);
   coachTimer = setInterval(maybeCoach, 500);
   renderLive();
@@ -137,7 +140,6 @@ function startListening() {
       if (r.isFinal) finalText += " " + r[0].transcript;
       else interim += r[0].transcript;
     }
-    lastSpeechAt = Date.now();
     renderLive(interim);
   };
   // Browsers end recognition after a pause; keep listening until the person stops it.
@@ -463,18 +465,39 @@ function loadCodeWord() {
 }
 
 // ---------- Trusted family number ----------
+// With both numbers saved, "Call my family" asks Pause to ring her phone and join her trusted person in,
+// so she reaches them without hanging up on anyone first. Without her number, or if that fails,
+// it falls back to her own phone's dialler: never a dead end.
 function loadFamily() {
-  const number = localStorage.getItem(FAMILY_KEY) || "";
-  $("family-number").value = number;
+  const family = localStorage.getItem(FAMILY_KEY) || "";
+  const me = localStorage.getItem(MY_KEY) || "";
+  $("family-number").value = family;
+  $("my-number").value = me;
   const link = $("call-family");
-  if (number) {
-    link.href = `tel:${number}`;
-    link.removeAttribute("aria-disabled");
-    $("family-saved").textContent = `Saved: ${number}`;
-  } else {
-    link.href = "#family-title";
-    link.setAttribute("aria-disabled", "true");
-    $("family-saved").textContent = "No number saved yet.";
+  link.href = family ? `tel:${family}` : "#family-title";
+  if (family) link.removeAttribute("aria-disabled");
+  else link.setAttribute("aria-disabled", "true");
+  $("family-saved").textContent = !family ? "No trusted person saved yet."
+    : me ? `Saved. One tap rings your phone (${me}) and connects you to ${family}.`
+    : `Saved: ${family}. Add your own number so Pause can connect you without hanging up.`;
+}
+
+async function callFamily(e) {
+  const family = localStorage.getItem(FAMILY_KEY);
+  const me = localStorage.getItem(MY_KEY);
+  if (!family || !me) return; // the link itself opens the dialler, or the setup section
+  e.preventDefault();
+  const status = $("family-call-status");
+  status.hidden = false;
+  status.textContent = "Calling... Your phone will ring. Answer it to talk to your family.";
+  try {
+    const res = await fetch("/api/family-call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ me, family }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || "The call could not be placed.");
+    status.textContent = "Your phone will ring now. Answer it: Pause connects you to your family.";
+  } catch (err) {
+    status.textContent = `${err.message} Opening your dialler.`;
+    window.location.href = `tel:${family}`;
   }
 }
 
@@ -518,11 +541,15 @@ document.addEventListener("DOMContentLoaded", () => {
   $("cancel").onclick = () => { stopListening(); show("start"); };
   $("again").onclick = () => { window.speechSynthesis?.cancel(); $("typed").value = ""; show("start"); };
   $("voice-file").onchange = (e) => { const f = e.target.files[0]; if (f) check("", f); e.target.value = ""; };
+  $("call-family").onclick = callFamily;
   $("family-form").onsubmit = (e) => {
     e.preventDefault();
-    const n = $("family-number").value.replace(/[^\d+]/g, "");
-    if (n.length >= 10) localStorage.setItem(FAMILY_KEY, n);
-    else if (!n) localStorage.removeItem(FAMILY_KEY);
+    for (const [input, key] of [["family-number", FAMILY_KEY], ["my-number", MY_KEY]]) {
+      const raw = $(input).value.trim();
+      const n = toIndianMobile(raw);
+      if (n) localStorage.setItem(key, n);
+      else if (!raw) localStorage.removeItem(key);
+    }
     loadFamily();
   };
 });

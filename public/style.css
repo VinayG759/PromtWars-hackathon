@@ -88,6 +88,9 @@ textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 .family-setup h2 { display: flex; align-items: center; gap: .5rem; }
 .family-setup h2 svg { width: 1.3rem; height: 1.3rem; color: var(--calm); }
 .family-setup p { margin: 0 0 .75rem; color: var(--muted); }
+.family-form { display: grid; grid-template-columns: 1fr; gap: .4rem; max-width: 28rem; }
+.family-form label { font-weight: 600; margin-top: .35rem; }
+.family-form button { justify-self: start; margin-top: .5rem; }
 .foot { max-width: 760px; margin: 0 auto; padding: 0 1.5rem 2rem; color: var(--muted); font-size: .9rem; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 [hidden] { display: none !important; }

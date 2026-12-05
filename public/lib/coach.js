@@ -1,17 +1,15 @@
 // Live coach: when to ask for the next step, and how a step looks on screen.
 // Pure functions so the rules are tested without a browser.
 
-// A turn in a conversation ends when the talking pauses. The coach reads each turn as it ends,
-// so the person gets the next question right after the caller (or they) finish a sentence.
+// The coach reads the call sentence by sentence: speech-to-text marks a phrase "final" when a speaker
+// finishes it, and that is when the next hint is most useful. During a long speech with no finished
+// phrase, it still checks every few seconds.
 export const MIN_NEW_CHARS = 8;     // ignore tiny speech-to-text corrections
-export const SETTLE_MS = 1500;      // a pause this long ends a turn
-export const MAX_WAIT_MS = 8000;    // during a long speech, still check this often
+export const MAX_WAIT_MS = 8000;
 
-// Ask again when new speech has arrived and either the talking has paused or a long speech
-// has gone unchecked, and no earlier request is still on its way.
-export function shouldCoach({ textLength, lastLength, sinceSpeechMs, sinceCheckMs, inFlight }) {
+export function shouldCoach({ textLength, lastLength, finalLength, lastFinalLength, sinceCheckMs, inFlight }) {
   if (inFlight || textLength - lastLength < MIN_NEW_CHARS) return false;
-  return sinceSpeechMs >= SETTLE_MS || sinceCheckMs >= MAX_WAIT_MS;
+  return finalLength > lastFinalLength || sinceCheckMs >= MAX_WAIT_MS;
 }
 
 export const WAITING = { phase: "listening", next: "Let them talk. Pause is listening.", say_this: "", noticed: "", verdict: "unclear" };

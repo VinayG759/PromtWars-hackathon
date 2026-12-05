@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import handler, { askCoach, applyFloor } from "../api/coach.js";
+import handler, { askCoach, applyFloor, cleanStep } from "../api/coach.js";
 import { findRedFlags } from "../public/lib/redflags.js";
-import { shouldCoach, coachView, nextStep, WAITING, MIN_NEW_CHARS, SETTLE_MS, MAX_WAIT_MS } from "../public/lib/coach.js";
+import { shouldCoach, coachView, nextStep, WAITING, MIN_NEW_CHARS, MAX_WAIT_MS } from "../public/lib/coach.js";
 
 function fakeRes() {
   return {
@@ -17,17 +17,29 @@ const SCAM_TEXT = "You are under digital arrest. Do not tell your family. Transf
 
 // ---------- API ----------
 
-test("askCoach forces the coach_step tool and returns its input", async () => {
+test("askCoach asks for a structured step and sends the conversation with the last hint shown", async () => {
   let sent;
   const fetchImpl = async (url, opts) => {
     sent = JSON.parse(opts.body);
-    return { ok: true, json: async () => ({ content: [{ type: "tool_use", name: "coach_step", input: COACH }] }) };
+    return { ok: true, json: async () => ({ content: [{ type: "text", text: JSON.stringify(COACH) }] }) };
   };
-  const out = await askCoach("Hello, I am calling from the police station.", { apiKey: "test", fetchImpl });
+  const out = await askCoach("Hello, I am calling from the police station.", "Ask: your full name and badge number?", { apiKey: "test", fetchImpl });
   assert.deepEqual(out, COACH);
-  assert.equal(sent.tool_choice.name, "coach_step");
+  assert.equal(sent.output_config.format.type, "json_schema");
+  assert.equal(sent.tool_choice, undefined, "Sonnet 5.5 refuses a forced tool call");
   assert.match(sent.messages[0].content, /calling from the police station/);
+  assert.match(sent.messages[0].content, /showed last: """Ask: your full name and badge number\?"""/);
 });
+
+test("the coach counts a step done only when the caller answered, and reacts to a dodge", async () => {
+  let sent;
+  const fetchImpl = async (url, opts) => { sent = JSON.parse(opts.body); return { ok: true, json: async () => ({ content: [{ type: "text", text: JSON.stringify(COACH) }] }) }; };
+  await askCoach("x", "", { apiKey: "k", fetchImpl });
+  assert.match(sent.system, /done only when the CALLER actually gave the answer/);
+  assert.match(sent.system, /dodged/);
+  assert.match(sent.system, /Never repeat the last hint unless the caller dodged it/);
+});
+
 
 test("applyFloor turns a rules-scam into the verdict, whatever the AI said", () => {
   const out = applyFloor(findRedFlags(SCAM_TEXT), COACH);
@@ -55,23 +67,23 @@ test("without the AI the coach still gives a step, and the rules floor still app
   if (saved !== undefined) process.env.ANTHROPIC_API_KEY = saved;
   assert.equal(calm.statusCode, 200);
   assert.equal(calm.body.phase, "coach");
-  assert.match(calm.body.next, /ID number/);
+  assert.match(calm.body.next, /badge number/);
   assert.equal(scam.body.phase, "verdict");
   assert.equal(scam.body.verdict, "scam");
 });
 
 // ---------- Screen rules ----------
 
-test("the coach reads each turn as soon as the talking pauses", () => {
-  const base = { textLength: 100, lastLength: 0, sinceSpeechMs: SETTLE_MS, sinceCheckMs: 0, inFlight: false };
+test("the coach reads each finished sentence", () => {
+  const base = { textLength: 100, lastLength: 50, finalLength: 90, lastFinalLength: 40, sinceCheckMs: 0, inFlight: false };
   assert.equal(shouldCoach(base), true);
-  assert.equal(shouldCoach({ ...base, sinceSpeechMs: SETTLE_MS - 1 }), false, "still talking");
-  assert.equal(shouldCoach({ ...base, textLength: MIN_NEW_CHARS - 1 }), false, "nothing new");
+  assert.equal(shouldCoach({ ...base, finalLength: 40 }), false, "no sentence finished yet");
+  assert.equal(shouldCoach({ ...base, textLength: 50 + MIN_NEW_CHARS - 1 }), false, "nothing new");
   assert.equal(shouldCoach({ ...base, inFlight: true }), false, "one request at a time");
 });
 
 test("during a long speech the coach still checks every few seconds", () => {
-  const talking = { textLength: 300, lastLength: 100, sinceSpeechMs: 0, inFlight: false };
+  const talking = { textLength: 300, lastLength: 100, finalLength: 40, lastFinalLength: 40, inFlight: false };
   assert.equal(shouldCoach({ ...talking, sinceCheckMs: MAX_WAIT_MS }), true);
   assert.equal(shouldCoach({ ...talking, sinceCheckMs: MAX_WAIT_MS - 1 }), false);
 });
@@ -121,10 +133,18 @@ test("the coach prompt carries the family tests and the forgot-the-word rule", a
   let sent;
   const fetchImpl = async (url, opts) => {
     sent = JSON.parse(opts.body);
-    return { ok: true, json: async () => ({ content: [{ type: "tool_use", input: { phase: "coach", next: "x", say_this: "", noticed: "", verdict: "unclear" } }] }) };
+    return { ok: true, json: async () => ({ content: [{ type: "text", text: JSON.stringify(COACH) }] }) };
   };
-  await askCoach("Ma it's me", { apiKey: "k", fetchImpl });
-  assert.match(sent.system, /what is our family word/);
+  await askCoach("Ma it's me", "", { apiKey: "k", fetchImpl });
+  assert.match(sent.system, /family word/);
   assert.match(sent.system, /never proves a clone/);
   assert.match(sent.system, /call you back on your number/);
+});
+
+test("odd AI answers become a well-formed step that never says safe", () => {
+  const step = cleanStep({ phase: "party", verdict: "safe", next: "  ", say_this: 3 });
+  assert.equal(step.phase, "coach");
+  assert.equal(step.verdict, "unclear");
+  assert.ok(step.next.length > 0);
+  assert.equal(step.say_this, "");
 });
