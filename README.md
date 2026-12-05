@@ -36,7 +36,7 @@ No colleague? Press **Or type what they said**, then **See an example of a digit
 - Tap **I already paid. Help me now**: 1930 is the first step, then the bank, cybercrime.gov.in and a report you can copy.
 - Tap **Demo: how a bank app would use Pause**, then **Pay**, then **Yes**: "Stop. Do not pay."
 
-**Code:** `npm test` runs 68 tests in under a second, with no keys and no network.
+**Code:** `npm test` runs 74 tests in under a second, with no keys and no network.
 
 ---
 
@@ -90,7 +90,7 @@ The brief names the users: elderly parents, first-time smartphone users, student
 | **Check the police** | Hang up and call 112 or the station on a number you find | [public/app.html](public/app.html) |
 | **I already paid** | 1930 first, then bank, complaint, proof, and a report | [public/lib/recovery.js](public/lib/recovery.js) |
 | **3 questions** | For one phone: no microphone, works during any call | [public/lib/quickcheck.js](public/lib/quickcheck.js) |
-| **Bank check (demo)** | The check a bank shows right before a payment | [public/lib/paycheck.js](public/lib/paycheck.js) |
+| **Bank kit** | The check a bank shows right before a payment; the Demo Bank screen runs it | [public/sdk/pause-check.js](public/sdk/pause-check.js) |
 
 ### Live coach
 
@@ -192,13 +192,26 @@ A "yes" to isolation or to the demand is the scam itself, so Pause says "Hang up
 
 Some people will never open Pause. They pay on instinct while the caller is still talking. The one moment every scam has to pass through is the payment, and the bank's app is the only place that sees it. So Pause's business is a check the bank shows right before a large transfer to a new payee.
 
-The start screen has a small link, **Demo: how a bank app would use Pause**. It opens a plain, generic "Demo Bank" transfer (no real bank's name or look, clearly labelled as a demo; no money moves). Pressing **Pay** brings up the Pause check ([public/lib/paycheck.js](public/lib/paycheck.js)):
+The start screen has a small link, **Demo: how a bank app would use Pause**. It opens a plain, generic "Demo Bank" transfer (no real bank's name or look, clearly labelled as a demo; no money moves). Pressing **Pay** runs the real bank kit below:
 
-1. *"Wait. Did someone on a call ask you to make this payment?"*
+1. *"Did someone ask you for this money, by call, message or voice note?"*
 2. *"Are you being told to keep it secret, or to hurry?"*
 
-Any **Yes** gives **"Stop. Do not pay."**: call them back on a number saved in your phone, the family-word question (if a word is saved), **Call 1930**, and **Check if they're real police**. Two **No** answers give "Payment would continue." It never says the payment is safe, and nothing is read aloud.
+Any **Yes** gives **"Stop. Do not pay."**: call them back on a number saved in your phone, never the number they give you; the family-word question if one is saved; and "If you already paid, call 1930." Two **No** answers give "Payment would continue." It never says the payment is safe, nothing is read aloud, focus stays inside the check, and Esc cancels the payment.
 
+## For banks: add Pause in 3 lines
+
+Pause's check runs right before a large transfer to a new payee, the one step every money scam has to pass through, even if the person never opened Pause. It asks two yes/no questions. Any "yes" stops the payment and tells the person to call back on a number saved in their phone.
+
+```js
+import * as Pause from "/sdk/pause-check.js";
+const p = { amount, newPayee, payeeName, familyWord };          // familyWord optional; never shown
+if (Pause.shouldCheck(p) && !(await Pause.check(p)).proceed) return stopPayment();
+```
+
+`shouldCheck` is true for a new payee at or above Rs 10,000 (change it with `threshold`). The kit has no dependencies, works under a strict `style-src 'self'` CSP, is keyboard-accessible (focus trapped, Esc cancels) and never calls a payment safe. Code: [public/sdk/pause-check.js](public/sdk/pause-check.js), tests: [tests/sdk.test.js](tests/sdk.test.js).
+
+**Ready for a bank to drop in; no bank uses it yet.**
 
 ### Why not inside the phone's dialler
 
@@ -233,7 +246,7 @@ So Pause meets people where it can. If they have a second device, it listens on 
 - **Listening needs Chrome or Edge**, because the Web Speech API is not available in every browser.
 - **Listening needs a second device** for the call on speaker, because phones do not let apps hear their own calls.
 
-- **The bank check is a demo.** It shows how a bank app would use Pause; there is no real bank integration yet.
+- **No bank uses the kit yet.** The Demo Bank screen shows how a bank app would run it.
 
 ---
 
@@ -283,7 +296,7 @@ Environment variables go in `.env`, which is never committed:
 
 ### Tests
 
-`npm test` uses Node's built-in test runner. There are **68 tests and all of them pass**. They cover:
+`npm test` uses Node's built-in test runner. There are **74 tests and all of them pass**. They cover:
 
 - **Live coach:** the request forces the `coach_step` tool, the rules floor turns a coaching step into "hang up" when the rules see a scam, without the AI the coach still gives a step, it asks again only after enough new speech and time with nothing in flight, a coaching step is never red, once a scam is called a calmer step cannot take it back, and the coach carries the family tests and the forgot-the-word rule.
 - **Story rules:** a full digital-arrest script comes out as *scam*, an OTP request from a fake "RBI officer" is *scam*, an ordinary family call raises no flags, and one flag alone is only *suspicious*.
@@ -293,7 +306,7 @@ Environment variables go in `.env`, which is never committed:
 - **Voice check:** a watermarked clone comes back AI-made with the model and date, the classifier catches a clone with no watermark, the watermark wins even when the classifier says human, one detector failing does not stop the other, a slow detector gives "could not decide" at the deadline instead of hanging, a missing key gives "could not decide" without calling anyone, oversized, empty and wrong-method requests are turned away, and internal error details are never sent to the browser.
 - **Family code word:** short or common words are refused with a reason, a forgotten word never concludes it is a clone and sends the person to call back and to 112, and even the right word is not a green light to pay.
 - **Audio:** recordings become 16 kHz mono WAV, keeping only the most recent seconds.
-- **Payment-moment check:** a payment asked for on a call is stopped at once, hurry or secrecy alone is enough to stop, two "no" answers let it continue but never call it safe, nothing is decided until both are answered, and the stop advice sends the person to call back on a saved number.
+- **Bank kit:** a "yes" to either question stops the payment at once, two "no" answers continue but never say "safe" (no "safe" anywhere in the kit's text), nothing is decided until answered, the stop advice says "number saved in your phone", the family-word line appears only when a word is set (the word itself is never shown), the threshold and new-payee rules, and the approved question wording.
 - **Security headers:** every route gets the headers in `vercel.json`, and the content security policy blocks framing and foreign scripts with no `unsafe-inline` or `unsafe-eval`.
 
 
@@ -310,7 +323,8 @@ Environment variables go in `.env`, which is never committed:
 ```
 public/index.html    landing page (the front door at /)
 public/app.html      the app: start, coach, results, bank demo (app.js, style.css)
-public/lib/          red-flag rules, live coach view, 3-question check, payment-moment check, recovery steps, family code word, WAV encoder (shared and tested)
+public/sdk/          bank kit: pause-check.js + pause-check.css, the check a bank drops in before a payment
+public/lib/          red-flag rules, live coach view, 3-question check, recovery steps, family code word, WAV encoder (shared and tested)
 public/sw.js         offline app shell (PWA), with manifest.webmanifest
 api/_claude.js       shared helper: one forced tool call to Claude
 api/coach.js         live coach: one next step per call, rules as a floor

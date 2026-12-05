@@ -20,7 +20,7 @@ A calm second opinion for someone on a scam call right now (the brief's "hook" s
 - Full check (`api/analyze.js`): up to 5 tricks quoting the caller, incl. disguised OTP ("six digit reference number"), "don't call your bank", fake badge numbers. Rules (`public/lib/redflags.js`) are a floor the AI can't lower.
 - Voice check (`api/voice.js`): ElevenLabs watermark + AI or Not Pro in parallel. Original clip: both catch (1.9 s, "Made with Eleven Multilingual v2 on 2026-11-02"). Phone-line simulation: AI or Not 81%, watermark lost. Through a speaker: both miss. Demo it via the voice-note upload (decision 17).
 - 3-tap check (not pitched; answer for "only one phone"), "I already paid" steps (1930 first), family code word, "Check if they're real police" card (call 112 / station on a number you find), installable PWA, offline.
-- Payment-moment check: demo screen ("Demo: how a bank app would use Pause"), `public/lib/paycheck.js` (decision 19).
+- Payment-moment check: demo screen ("Demo: how a bank app would use Pause"), runs the bank kit `public/sdk/pause-check.js` (decisions 19, 23).
 - Security headers + CSP in `vercel.json`; Cloud Run removed (decision 10).
 
 ## Keys

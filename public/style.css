@@ -148,18 +148,10 @@ textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 .bank-form label { font-weight: 600; }
 .bank-form input[readonly] { background: var(--ok-soft); }
 .bank-form .big { margin-top: .5rem; }
-.bank-form .big:disabled { opacity: .55; cursor: not-allowed; }
-.pay-check { display: grid; gap: 1rem; padding: 1.25rem; border-radius: var(--radius); background: var(--card); border: 3px solid var(--calm); }
-.pay-brand { display: flex; align-items: center; gap: .5rem; margin: 0; font-weight: 700; color: var(--calm); }
-.pay-brand svg { width: 1.3rem; height: 1.3rem; }
-.pay-questions { display: grid; gap: 1rem; }
-.pay-q { border: 0; margin: 0; padding: 0; display: grid; gap: .6rem; }
-.pay-q legend { font-size: 1.2rem; font-weight: 700; padding: 0; margin-bottom: .6rem; }
-.pay-q .secondary { min-height: 52px; min-width: 6.5rem; justify-content: center; font-size: 1.1rem; }
-.pay-q .secondary[aria-pressed="true"] { background: var(--calm); color: #fff; }
-#pay-stop, #pay-continue { display: grid; gap: .75rem; }
+.bank-status { margin: 0; font-weight: 700; }
+.bank-status:empty { display: none; }
+.bank-status.continue { color: var(--calm); }
+.bank-status.stopped { color: var(--danger); }
 @media (max-width: 520px) {
   .bank-frame { padding: .85rem; }
-  .pay-check { padding: .85rem; border-width: 2px; }
-  .pay-q .secondary { flex: 1 1 0; min-width: 0; }
 }

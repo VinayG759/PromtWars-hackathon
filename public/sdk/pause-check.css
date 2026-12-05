@@ -1,0 +1,98 @@
+/* Pause bank kit styles. Every selector is prefixed with .pause-ck- so it cannot clash with the bank's own CSS. */
+
+.pause-ck-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(16, 24, 40, 0.6);
+}
+
+.pause-ck-dialog {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 30rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  border-radius: 16px;
+  border-top: 6px solid #1f5f8b;
+  background: #ffffff;
+  color: #1d2433;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  line-height: 1.45;
+  box-shadow: 0 12px 40px rgba(16, 24, 40, 0.3);
+}
+
+.pause-ck-dialog.pause-ck-stop { border-top-color: #b42318; }
+
+.pause-ck-brand {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #4a5568;
+}
+
+.pause-ck-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  color: #1d2433;
+}
+
+.pause-ck-stop .pause-ck-title { color: #b42318; }
+.pause-ck-title:focus { outline: none; }
+.pause-ck-title:focus-visible { outline: 3px solid #f2b632; outline-offset: 3px; }
+
+.pause-ck-line { margin: 0 0 0.6rem; }
+.pause-ck-line:last-child { color: #4a5568; font-size: 1rem; }
+.pause-ck-stop .pause-ck-line { color: #1d2433; font-size: 1.1rem; }
+
+.pause-ck-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.pause-ck-btn {
+  min-height: 56px;
+  padding: 0.75rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pause-ck-btn:focus-visible { outline: 3px solid #f2b632; outline-offset: 3px; }
+
+.pause-ck-btn-answer { background: #1f5f8b; color: #ffffff; }
+.pause-ck-btn-answer:hover { background: #184c70; }
+
+.pause-ck-btn-primary { grid-column: 1 / -1; background: #1f5f8b; color: #ffffff; }
+.pause-ck-btn-primary:hover { background: #184c70; }
+
+.pause-ck-btn-stop { grid-column: 1 / -1; background: #b42318; color: #ffffff; }
+.pause-ck-btn-stop:hover { background: #912018; }
+
+.pause-ck-btn-quiet {
+  grid-column: 1 / -1;
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #1d2433;
+  font-weight: 600;
+}
+.pause-ck-btn-quiet:hover { background: #f1f5f9; }
+
+@media (max-width: 360px) {
+  .pause-ck-actions { grid-template-columns: 1fr; }
+  .pause-ck-dialog { padding: 1.1rem; }
+}

@@ -7,7 +7,7 @@ import { QUESTIONS, quickVerdict } from "./lib/quickcheck.js";
 import { STEPS, FIELDS, reportText } from "./lib/recovery.js";
 import { ASK, adviceFor, validateWord } from "./lib/codeword.js";
 import { shouldCoach, coachView, nextStep, WAITING } from "./lib/coach.js";
-import { PAY_QUESTIONS, payVerdict } from "./lib/paycheck.js";
+import * as PauseKit from "./sdk/pause-check.js";
 
 const $ = (id) => document.getElementById(id);
 const screens = ["start", "quick-check", "paid-help", "bank-demo", "listening", "checking", "result"];
@@ -404,66 +404,27 @@ function showPaid() {
   speak("Act fast. First, call 1930, the cybercrime helpline. Then call your bank to block payments.");
 }
 
-// ---------- Bank SDK demo: the check right before a payment. Silent, like everything during a call. ----------
-let payAnswers = {};
-
+// ---------- Bank SDK demo: the Demo Bank screen calls the real bank kit (public/sdk/pause-check.js) ----------
 function openBankDemo() {
-  payAnswers = {};
-  $("pay-check").hidden = true;
-  $("pay-stop").hidden = true;
-  $("pay-continue").hidden = true;
-  $("pay-police-steps").hidden = true;
-  $("pay-police").setAttribute("aria-expanded", "false");
-  $("bank-pay").disabled = false;
-  $("pay-questions").replaceChildren(
-    ...PAY_QUESTIONS.map((q) => {
-      const group = document.createElement("fieldset");
-      group.className = "pay-q";
-      const legend = document.createElement("legend");
-      legend.textContent = q.ask;
-      const row = document.createElement("div");
-      row.className = "row";
-      for (const [value, label] of [["yes", "Yes"], ["no", "No"]]) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = `secondary answer-${value}`;
-        b.textContent = label;
-        b.setAttribute("aria-pressed", "false");
-        b.onclick = () => answerPay(q.id, value, row, b);
-        row.append(b);
-      }
-      group.append(legend, row);
-      return group;
-    })
-  );
+  $("bank-status").textContent = "";
+  $("bank-status").className = "bank-status";
   show("bank-demo");
 }
 
-function startPayCheck(e) {
+async function payWithPause(e) {
   e.preventDefault();
-  $("bank-pay").disabled = true;
-  $("pay-check").hidden = false;
-  $("pay-questions").querySelector("button")?.focus();
-}
-
-function answerPay(id, value, row, pressed) {
-  payAnswers[id] = value;
-  for (const b of row.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === pressed));
-  const v = payVerdict(payAnswers);
-  $("pay-stop").hidden = v.state !== "stop";
-  $("pay-continue").hidden = v.state !== "continue";
-  if (v.state === "stop") {
-    $("pay-stop-title").textContent = v.title;
-    $("pay-stop-detail").textContent = v.detail;
-    const hasWord = Boolean(localStorage.getItem(CODE_KEY));
-    $("pay-code").hidden = !hasWord;
-    $("pay-code").textContent = hasWord ? `If they say they are family: ${ASK}` : "";
-    $("pay-stop-title").setAttribute("tabindex", "-1");
-    $("pay-stop-title").focus();
-  } else if (v.state === "continue") {
-    $("pay-continue-title").textContent = v.title;
-    $("pay-continue-detail").textContent = v.detail;
-  }
+  const payment = {
+    amount: Number($("bank-amount").value.replace(/[^\d.]/g, "")) || 0,
+    newPayee: true,
+    payeeName: "R. Kumar",
+    familyWord: localStorage.getItem(CODE_KEY) || undefined,
+  };
+  // Called from the Pay click, so the kit returns focus to the Pay button when it closes.
+  const result = PauseKit.shouldCheck(payment) ? await PauseKit.check(payment) : { proceed: true };
+  $("bank-status").className = `bank-status ${result.proceed ? "continue" : "stopped"}`;
+  $("bank-status").textContent = result.proceed
+    ? "Payment would continue. (Demo: no money moves.)"
+    : "Payment stopped. Nothing was sent.";
 }
 
 // ---------- Family code word ----------
@@ -526,13 +487,8 @@ document.addEventListener("DOMContentLoaded", () => {
   for (const b of document.querySelectorAll("[data-code]")) b.onclick = () => answerCode(b.dataset.code);
   $("quick").onclick = startQuick;
   $("bank-demo-link").onclick = openBankDemo;
-  $("bank-form").onsubmit = startPayCheck;
+  $("bank-form").onsubmit = payWithPause;
   $("bank-back").onclick = () => show("start");
-  $("pay-police").onclick = () => {
-    const open = $("pay-police-steps").hidden;
-    $("pay-police-steps").hidden = !open;
-    $("pay-police").setAttribute("aria-expanded", String(open));
-  };
   $("paid").onclick = showPaid;
   $("result-paid").onclick = showPaid;
   $("paid-back").onclick = () => { window.speechSynthesis?.cancel(); show("start"); };
