@@ -2,7 +2,7 @@
 
 **Pause tells a frightened person on a scam call the one thing to do next (hang up, call family, or call 1930) and checks voice notes for AI-cloned voices. Banks pay to put it inside their apps, right before a large transfer, and families pay for it for elderly parents.**
 
-Live app: **https://pause-scam-shield-brown.vercel.app** (prototype host; the Google Cloud Run deploy replaces it) · Code: **https://github.com/VinayG759/PromtWars-hackathon**
+Live app: **https://pause-scam-shield-brown.vercel.app** · Code: **https://github.com/VinayG759/PromtWars-hackathon**
 Built for Fraud Shield: Fighting AI-Powered Scams (Hack2Skill x Google for Developers x Quad AI, PromptWars)
 
 Claims are tagged: **[V]** verified, with a source · **[C]** a company's or official's own claim · **[R]** our reasoning.
@@ -160,7 +160,7 @@ node --env-file=.env server.js    # serves public/ and the API at http://localho
 
 ## Deploy
 
-Pause is deployed on **Google Cloud Run**. [server.js](server.js) serves the app and the two API routes (`/api/analyze`, `/api/voice`) with no dependencies, and the [Dockerfile](Dockerfile) builds it on `node:22-slim`, running as a non-root user on port 8080. The same `api/` handlers also run as Vercel functions, which hosted the prototype. The image never contains API keys: the Dockerfile copies only `package.json`, `server.js`, `api/` and `public/`. Set the keys as Cloud Run environment variables.
+The live app runs on **Vercel**: `public/` is served as static files and `api/analyze.js` and `api/voice.js` run as serverless functions. The same handlers are also packaged for **Google Cloud Run**: [server.js](server.js) serves the app and both API routes with no dependencies, and the [Dockerfile](Dockerfile) builds it on `node:22-slim`, running as a non-root user on port 8080 (`gcloud run deploy --source .`). The image never contains API keys: the Dockerfile copies only `package.json`, `server.js`, `api/` and `public/`. Keys are set as environment variables on the host.
 
 Environment variables go in `.env`, which is never committed:
 
