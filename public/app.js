@@ -5,6 +5,7 @@ import { findRedFlags } from "./lib/redflags.js";
 import { blobToWav } from "./lib/wav.js";
 import { QUESTIONS, quickVerdict } from "./lib/quickcheck.js";
 import { STEPS, FIELDS, reportText } from "./lib/recovery.js";
+import { ASK, adviceFor, validateWord } from "./lib/codeword.js";
 
 const $ = (id) => document.getElementById(id);
 const screens = ["start", "quick-check", "paid-help", "listening", "checking", "result"];
@@ -225,6 +226,7 @@ function renderResult(r, voice = null) {
   renderVoice(voice);
   const verdict = VERDICT_ICON[r.verdict] ? r.verdict : "unclear";
   $("verdict").className = `verdict ${verdict}`;
+  renderCodeWord(verdict);
   // Only tell the person to hang up when there is a warning sign; otherwise the screen would contradict itself.
   document.querySelector(".action.hangup").hidden = verdict === "unclear";
   $("verdict-icon").setAttribute("data-lucide", VERDICT_ICON[verdict]);
@@ -344,6 +346,32 @@ function showPaid() {
   speak("Act fast. First, call 1930, the cybercrime helpline. Then call your bank to block payments.");
 }
 
+// ---------- Family code word ----------
+const CODE_KEY = "pause.codeWord";
+
+function renderCodeWord(verdict) {
+  const word = localStorage.getItem(CODE_KEY);
+  // Show the check only when there is a warning sign and the family has set a word.
+  $("code-box").hidden = verdict === "unclear" || !word;
+  $("code-ask").textContent = ASK;
+  $("code-reveal").textContent = "tap to show";
+  $("code-advice").hidden = true;
+}
+
+function answerCode(outcome) {
+  const advice = adviceFor(outcome);
+  $("code-advice-title").textContent = advice.title;
+  $("code-advice-detail").textContent = advice.detail;
+  $("code-advice").hidden = false;
+  icons();
+  speak(`${advice.title} ${advice.detail}`);
+}
+
+function loadCodeWord() {
+  const word = localStorage.getItem(CODE_KEY);
+  $("code-saved").textContent = word ? "Saved. Pause will remind you to ask for it." : "No family word saved yet.";
+}
+
 // ---------- Trusted family number ----------
 function loadFamily() {
   const number = localStorage.getItem(FAMILY_KEY) || "";
@@ -365,6 +393,18 @@ document.addEventListener("DOMContentLoaded", () => {
   icons();
   loadFamily();
   $("listen").onclick = startListening;
+  loadCodeWord();
+  $("code-form").onsubmit = (e) => {
+    e.preventDefault();
+    const word = $("code-word").value;
+    const check = validateWord(word);
+    if (!check.ok) { $("code-saved").textContent = check.reason; return; }
+    localStorage.setItem(CODE_KEY, word.trim());
+    $("code-word").value = "";
+    loadCodeWord();
+  };
+  $("code-reveal").onclick = () => { $("code-reveal").textContent = localStorage.getItem(CODE_KEY) || ""; };
+  for (const b of document.querySelectorAll("[data-code]")) b.onclick = () => answerCode(b.dataset.code);
   $("quick").onclick = startQuick;
   $("paid").onclick = showPaid;
   $("result-paid").onclick = showPaid;

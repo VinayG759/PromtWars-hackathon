@@ -100,6 +100,20 @@
         <div><strong>Voice check</strong><span id="voice-text"></span></div>
       </div>
 
+      <div id="code-box" class="codeword" hidden>
+        <h2><i data-lucide="key-round" aria-hidden="true"></i> <span id="code-ask"></span></h2>
+        <p class="muted">Your family word: <button id="code-reveal" class="link inline" type="button">tap to show</button></p>
+        <div class="row">
+          <button class="secondary" type="button" data-code="said"><i data-lucide="check" aria-hidden="true"></i><span>They said it</span></button>
+          <button class="secondary" type="button" data-code="failed"><i data-lucide="x" aria-hidden="true"></i><span>They could not</span></button>
+        </div>
+        <div id="code-advice" class="code-advice" hidden aria-live="polite">
+          <strong id="code-advice-title"></strong>
+          <span id="code-advice-detail"></span>
+          <a class="secondary" href="tel:112"><i data-lucide="siren" aria-hidden="true"></i><span>Call 112</span></a>
+        </div>
+      </div>
+
       <div class="actions">
         <div class="action hangup">
           <i data-lucide="phone-off" aria-hidden="true"></i>
@@ -136,6 +150,14 @@
         <button class="secondary" type="submit">Save</button>
       </form>
       <p id="family-saved" class="muted" aria-live="polite"></p>
+      <h2 class="spaced"><i data-lucide="key-round" aria-hidden="true"></i> Family code word</h2>
+      <p>Agree on one odd word with your family, like "mango-rickshaw". A cloned voice will not know it. It stays only on this phone.</p>
+      <form id="code-form" class="row">
+        <label class="sr-only" for="code-word">Family code word</label>
+        <input id="code-word" type="text" autocomplete="off" placeholder="Your family word">
+        <button class="secondary" type="submit">Save</button>
+      </form>
+      <p id="code-saved" class="muted" aria-live="polite"></p>
     </section>
   </main>
 

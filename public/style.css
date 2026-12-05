@@ -120,3 +120,13 @@ textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 .fields label { display: grid; gap: .25rem; font-weight: 600; font-size: .95rem; }
 .fields input { font: inherit; padding: .65rem; border-radius: 10px; border: 2px solid #cfd6df; }
 .report-text { margin: 0; padding: .8rem; background: #fff; border-radius: 10px; white-space: pre-wrap; font-family: inherit; font-size: .95rem; }
+
+.codeword { padding: 1rem 1.1rem; border-radius: 14px; border: 2px solid var(--calm); display: grid; gap: .6rem; }
+.codeword h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.25rem; }
+.codeword h2 svg, .family-setup h2 svg { width: 1.3rem; height: 1.3rem; color: var(--calm); flex: none; }
+.codeword p { margin: 0; }
+.link.inline { padding: 0; font-size: inherit; font-weight: 700; }
+.code-advice { display: grid; gap: .4rem; padding: .9rem 1rem; background: var(--warn-soft); border-radius: 10px; }
+.code-advice strong { font-size: 1.15rem; }
+.code-advice .secondary { justify-self: start; }
+.family-setup h2.spaced { margin-top: 1.25rem; }
