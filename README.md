@@ -338,4 +338,4 @@ docs/                decisions log, lessons, research notes, judge Q&A
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
