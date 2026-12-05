@@ -8,3 +8,6 @@ Each decision is written the moment Vinay makes it. When one changes, edit its l
 4. **Repo** (5 Dec, Vinay): https://github.com/VinayG759/PromtWars-hackathon, the one repo we submit.
 5. **Submission rules** (event Resources page): at most **2 submission attempts**; repo **under 10 MB**; repo **public**; **only one branch** (`main`). So: no worktree or feature branches pushed to GitHub, ever. Commit no media, models or builds.
 6. **Build tool** (5 Dec, Vinay, confirmed with organisers onsite): any AI tool is allowed. We build with Claude Code; Antigravity stays installed as the listed prerequisite.
+7. **Deadline and deliverables** (brief): submissions close **2:00 PM, 5 Dec**. Three links: public GitHub repo, deployed link, LinkedIn post. Solo. Only the latest of 2 attempts counts. **Hack2Skill's AI evaluates the submission**: everything in English.
+8. **Idea** (5 Dec, Vinay said go): **Pause**, the hook stage. A calm second opinion for someone on a scam call right now: they speak or type what the caller says; it names the trick, gives one action (hang up, call family, 1930) and reads it aloud. Gives an action, not a score. Who pays: banks embed it in their app; families pay for elderly parents.
+9. **AI and hosting** (5 Dec, Vinay): Claude through the Anthropic API (key in `.env`); deploy on **Vercel**.

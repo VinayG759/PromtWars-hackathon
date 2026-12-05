@@ -5,3 +5,6 @@ __pycache__/
 .venv/
 dist/
 build/
+.gstack/
+.gstack/
+*.pdf

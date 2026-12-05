@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pause: is this call real?</title>
+  <meta name="description" content="A calm second opinion for anyone on a frightening call. Pause listens on speaker, catches digital-arrest and fake-police scripts, and tells you what to do next.">
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true"><i data-lucide="pause"></i></span> Pause</div>
+    <p class="tag">Scared by a call? Pause first.</p>
+  </header>
+
+  <main id="main">
+    <!-- 1. Start -->
+    <section id="start" class="panel" aria-labelledby="start-title">
+      <h1 id="start-title">Is this call real?</h1>
+      <p class="lead">Put the call on <strong>speaker</strong>. Then press the button. Pause listens and tells you what to do.</p>
+      <button id="listen" class="big primary" type="button">
+        <i data-lucide="mic" aria-hidden="true"></i><span>Listen to the call</span>
+      </button>
+      <button id="show-type" class="link" type="button">Or type what they said</button>
+      <form id="type-form" class="type-form" hidden>
+        <label for="typed">What is the caller saying?</label>
+        <textarea id="typed" rows="4" placeholder="Example: They say they are from the police and I am under arrest..."></textarea>
+        <button class="big primary" type="submit"><i data-lucide="shield-check" aria-hidden="true"></i><span>Check this</span></button>
+      </form>
+      <button id="example" class="link small" type="button">See an example of a digital-arrest call</button>
+    </section>
+
+    <!-- 2. Listening -->
+    <section id="listening" class="panel" hidden aria-labelledby="listening-title">
+      <h1 id="listening-title"><span class="pulse" aria-hidden="true"></span> Listening...</h1>
+      <p class="lead">Keep the call on speaker. You do not need to say anything.</p>
+      <div id="flags-live" class="flags-live" aria-live="polite"></div>
+      <div id="transcript" class="transcript" aria-live="polite"></div>
+      <button id="check" class="big primary" type="button"><i data-lucide="shield-check" aria-hidden="true"></i><span>Check now</span></button>
+      <button id="cancel" class="link" type="button">Stop listening</button>
+    </section>
+
+    <!-- 3. Checking -->
+    <section id="checking" class="panel center" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Checking...</h1>
+      <p class="lead">A few seconds. Do not send any money or share any code.</p>
+    </section>
+
+    <!-- 4. Result -->
+    <section id="result" class="panel" hidden aria-live="assertive">
+      <div id="verdict" class="verdict">
+        <i id="verdict-icon" data-lucide="octagon-alert" aria-hidden="true"></i>
+        <h1 id="headline"></h1>
+      </div>
+      <p id="why" class="why"></p>
+
+      <div class="actions">
+        <div class="action hangup">
+          <i data-lucide="phone-off" aria-hidden="true"></i>
+          <div><strong>Hang up now.</strong><span>Press the red button on your phone. You are allowed to.</span></div>
+        </div>
+        <a id="call-family" class="big family" href="#"><i data-lucide="users" aria-hidden="true"></i><span>Call my family</span></a>
+        <a class="big report" href="tel:1930"><i data-lucide="phone-call" aria-hidden="true"></i><span>Already paid? Call 1930</span></a>
+      </div>
+
+      <div id="say-box" class="say" hidden>
+        <h2>If you want to say something first</h2>
+        <p id="say-this"></p>
+      </div>
+
+      <div id="tricks-box" class="tricks" hidden>
+        <h2>How they are tricking you</h2>
+        <ul id="tricks"></ul>
+      </div>
+
+      <div class="row">
+        <button id="read-again" class="secondary" type="button"><i data-lucide="volume-2" aria-hidden="true"></i><span>Read it aloud</span></button>
+        <button id="again" class="secondary" type="button"><i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Check another call</span></button>
+      </div>
+      <p class="report-note">You can also report at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>. If no money was lost, report the number on <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener">Chakshu (Sanchar Saathi)</a>.</p>
+    </section>
+
+    <!-- Family number, set once -->
+    <section class="family-setup" aria-labelledby="family-title">
+      <h2 id="family-title"><i data-lucide="user-round-check" aria-hidden="true"></i> Your trusted person</h2>
+      <p>Pause calls this person for you when a call looks like a scam.</p>
+      <form id="family-form" class="row">
+        <label class="sr-only" for="family-number">Phone number</label>
+        <input id="family-number" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone number, e.g. 98xxxxxxxx">
+        <button class="secondary" type="submit">Save</button>
+      </form>
+      <p id="family-saved" class="muted" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Pause never asks for money, codes or your bank details. It never tells you a call is safe: when unsure, it tells you to check.</p>
+  </footer>
+</body>
+</html>
