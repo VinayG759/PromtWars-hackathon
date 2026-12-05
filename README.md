@@ -57,6 +57,13 @@ flowchart LR
    2. Ask which police station or office, and its landline number.
    3. Say: *"I will call the station back myself."* Real officers accept this; scammers push back.
    4. Ask for the notice by post, or to come to the station.
+
+   When the caller claims to be **family** (a crying "Ma, it's me", then a "doctor" or "police officer" takes over), the tests change:
+   1. *"Ask them: what is our family word?"* (or, with no word saved, something only family would know).
+   2. Say: *"I will call you back on your number."* Then hang up and call the saved number.
+   3. Until that callback works: *"Do not send any money yet."*
+
+   A wrong or forgotten word never proves a clone (panic makes real relatives forget), and a right word is never a green light to pay.
 4. **"Hang up now. This is a scam."** appears as soon as the caller demands money or a code, asks for secrecy, insists you stay on the line, or refuses a callback, or the story is impossible ("digital arrest"). The card also shows what it heard ("Heard: ...").
 5. **Safety rules for the coach:** the on-device rules are a floor here too: if they see a scam, the card says hang up whatever the AI says. A scam verdict is **sticky**: a calmer later step can never take the red card away. If the AI is unreachable, the card falls back to "Ask them: your name, ID number and police station?" and the rules still apply. It never says a call is safe.
 6. **Silent during the call.** Nothing is spoken automatically while a call may still be on, because on speakerphone the scammer would hear it.
@@ -100,14 +107,15 @@ The voice check uses two signals:
 | **ElevenLabs watermark** | ElevenLabs says it hides a mark in the speech it generates, and its API reads the mark back, naming the model and the date **[C]** | Proof when found, but only for ElevenLabs audio. Not finding it proves nothing. |
 | **AI or Not** | A general classifier for AI voices from any generator. It answers "AI" or "human" with a confidence. | A company's own detector **[C]**. A score, not proof. |
 
-**What we found, in two tests on 5 Dec [V, our own tests]:**
+**What we found, in three tests on 5 Dec [V, our own tests]:**
 
 | Test | Result |
 |---|---|
 | Vinay's ElevenLabs clone, **original audio file**, sent from the live deploy | **Caught** in 1.9 seconds, labelled *"Made with Eleven Multilingual v2 on 2026-11-02. AI-generated voice detected (71% confident)"*. The 71% is AI or Not's score on one clip, not a measured accuracy. |
+| The same clone **converted to phone-line quality** (8 kHz, mu-law), a simulated line | **Caught by AI or Not (81%).** The watermark was lost. One clip, simulated, not a real network. |
 | The same clone **played through a phone speaker into the laptop microphone** | **Not caught by either detector.** The watermark was lost, and AI or Not said human. |
 
-So the voice check works on voice notes and recordings, and through a speaker it is not reliable. That is exactly why Pause never calls a voice real.
+So the voice check works on voice notes and recordings, survived one simulated phone line, and through a speaker it is not reliable. That is exactly why Pause never calls a voice real. **On calls Pause tests the caller; on voice notes Pause tests the voice.**
 
 **What the person sees:** "This voice is AI-generated" turns any verdict into *scam*. Any other result reads: *"The voice check could not confirm this voice. Cloned voices can sound real, especially over a phone speaker. Call the person back on the number saved in your phone."* The verdict does not get calmer, and "Hang up now" appears only when there are warning signs. Pause never says a voice, or a call, is safe.
 
@@ -185,9 +193,9 @@ Environment variables go in `.env`, which is never committed:
 
 ## Tests
 
-`npm test` uses Node's built-in test runner. There are **66 tests and all of them pass**. They cover:
+`npm test` uses Node's built-in test runner. There are **67 tests and all of them pass**. They cover:
 
-- **Live coach:** the request forces the `coach_step` tool, the rules floor turns a coaching step into "hang up" when the rules see a scam, without the AI the coach still gives a step, it asks again only after enough new speech and time with nothing in flight, a coaching step is never red, and once a scam is called a calmer step cannot take it back.
+- **Live coach:** the request forces the `coach_step` tool, the rules floor turns a coaching step into "hang up" when the rules see a scam, without the AI the coach still gives a step, it asks again only after enough new speech and time with nothing in flight, a coaching step is never red, once a scam is called a calmer step cannot take it back, and the coach carries the family tests and the forgot-the-word rule.
 - **Story rules:** a full digital-arrest script comes out as *scam*, an OTP request from a fake "RBI officer" is *scam*, an ordinary family call raises no flags, and one flag alone is only *suspicious*.
 - **AI safety:** the AI cannot lower a *scam* verdict set by the rules but can raise the alarm, the request to Claude forces the `report_verdict` tool call, and the API falls back to the rules when the AI is unavailable.
 - **3-question check:** fake police asking for money is *scam*, secrecy alone is enough to hang up, an official-sounding caller alone is *suspicious*, "not sure" is treated with caution, and all "no" never says safe.
@@ -208,7 +216,7 @@ Environment variables go in `.env`, which is never committed:
 
 ## Roadmap
 
-1. **Bank SDK:** banks drop the 3-question check into their app, shown right before a large transfer. The bank sees the payment, so Pause steps in at the exact moment the money would move.
+1. **Check at the moment of payment (bank SDK):** some people will never open Pause and will pay on instinct. So the bank's app shows Pause's check ("Did someone just ask you for this money? What is your family word?") right before a large transfer to a new payee. The bank sees the payment, so Pause steps in at the exact moment the money would move. Not built yet.
 2. **Indian languages:** Hindi first, then Tamil, Telugu, Kannada, Marathi and Bengali, for the rules, the questions, the prompts and the voice that reads the verdict.
 3. **Voice detection that survives phone audio:** test detectors on speaker and call-line recordings, and in a bank SDK check voice notes in the app where the original audio is available.
 
