@@ -123,7 +123,7 @@ flowchart LR
 5. **Safety rules for the coach:** the on-device rules are a floor here too: if they see a scam, the card says hang up whatever the AI says. A scam verdict is **sticky**: a calmer later step can never take the red card away. If the AI is unreachable, the card falls back to "Ask them: your name, ID number and police station?" and the rules still apply. It never says a call is safe.
 6. **Silent during the call.** Nothing is spoken automatically while a call may still be on, because on speakerphone the scammer would hear it.
 7. **Speed [V, our own test from the Vercel deploy on 5 Dec]:** about 1.5 to 2.5 seconds per coaching step.
-8. **See why** (or **Check now**) gives the full verdict ([api/analyze.js](api/analyze.js)): a headline, one reason, up to 5 quoted tricks with the truth that breaks each one, and big buttons: **Call my family** and **Already paid? Call 1930**. The voice check runs alongside and can only raise the alarm (see below).
+8. **See why** (or **Check now**) gives the full verdict ([api/analyze.js](api/analyze.js)): a headline, one reason, up to 5 quoted tricks with the truth that breaks each one, and big buttons: **Report it: call 1930**, which opens a script built from the verdict for her to read to the helpline (scam type, the caller's own words, the time, a blank for the caller's number), and **Already paid? Get help now**. On a laptop, where a phone link cannot dial, every call link shows "Dial 1930 from your phone" (or 112) in large text instead ([public/lib/dial.js](public/lib/dial.js)). The voice check runs alongside and can only raise the alarm (see below).
 
 
 ### Voice notes, and the honest speaker result
@@ -231,7 +231,7 @@ So Pause meets people where it can. If they have a second device, it listens on 
 | Who pays | Why they would pay now |
 |---|---|
 | **Banks** (primary) | The payment is the one moment every scam has to pass through, and the bank's app is the only place that sees it. A Pause check before a large transfer to a new payee protects customers at that moment **[R]**. |
-| **Families** | A son or daughter sets Pause up for their parents: the trusted number and the family word. Seniors and women reported Rs 7,769.63 crore in losses in 2025 **[V]** (see the table above). |
+| **Families** | A son or daughter sets Pause up for their parents, including the family word. Seniors and women reported Rs 7,769.63 crore in losses in 2025 **[V]** (see the table above). |
 
 **Impact [R]:** Pause works *before* the money moves, in the minutes when the scam is still breakable. If money has already gone, it puts 1930 first, in the hours when officials say freezing is most likely **[C]**.
 

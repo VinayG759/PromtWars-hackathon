@@ -7,13 +7,12 @@ import { QUESTIONS, quickVerdict } from "./lib/quickcheck.js";
 import { STEPS, FIELDS, reportText } from "./lib/recovery.js";
 import { ASK, adviceFor, validateWord } from "./lib/codeword.js";
 import { shouldCoach, coachView, nextStep, WAITING } from "./lib/coach.js";
-import { toIndianMobile } from "./lib/phone.js";
+import { helplineScript } from "./lib/helpline.js";
+import { installDialFallback } from "./lib/dial.js";
 import * as PauseKit from "./sdk/pause-check.js";
 
 const $ = (id) => document.getElementById(id);
 const screens = ["start", "quick-check", "paid-help", "bank-demo", "listening", "checking", "result"];
-const FAMILY_KEY = "pause.familyNumber";
-const MY_KEY = "pause.myNumber";
 
 const EXAMPLE =
   "Hello, this is Inspector Vikram Singh from Mumbai Police cyber crime branch. A FedEx parcel booked on your Aadhaar was seized with drugs. " +
@@ -291,6 +290,7 @@ function renderResult(r, voice = null) {
   const verdict = VERDICT_ICON[r.verdict] ? r.verdict : "unclear";
   $("verdict").className = `verdict ${verdict}`;
   renderCodeWord(verdict);
+  renderReport(r, verdict);
   // Official-sounding callers: show how to check them for real, outside their call.
   const police = ["digital_arrest", "fake_police", "fake_courier"].includes(r.scam_type) || r.police === true;
   $("verify-box").hidden = verdict === "unclear" || !police;
@@ -464,51 +464,37 @@ function loadCodeWord() {
   $("code-saved").textContent = word ? "Saved. Pause will remind you to ask for it." : "No family word saved yet.";
 }
 
-// ---------- Trusted family number ----------
-// With both numbers saved, "Call my family" asks Pause to ring her phone and join her trusted person in,
-// so she reaches them without hanging up on anyone first. Without her number, or if that fails,
-// it falls back to her own phone's dialler: never a dead end.
-function loadFamily() {
-  const family = localStorage.getItem(FAMILY_KEY) || "";
-  const me = localStorage.getItem(MY_KEY) || "";
-  $("family-number").value = family;
-  $("my-number").value = me;
-  const link = $("call-family");
-  link.href = family ? `tel:${family}` : "#family-title";
-  if (family) link.removeAttribute("aria-disabled");
-  else link.setAttribute("aria-disabled", "true");
-  $("family-saved").textContent = !family ? "No trusted person saved yet."
-    : me ? `Saved. One tap rings your phone (${me}) and connects you to ${family}.`
-    : `Saved: ${family}. Add your own number so Pause can connect you without hanging up.`;
+// ---------- Report it: call 1930 ----------
+// A script built from this verdict, so a frightened person has the words ready when the helpline answers.
+let currentResult = null;
+
+function renderReport(r, verdict) {
+  currentResult = r;
+  $("report-1930").hidden = verdict === "unclear";
+  $("report-box").hidden = true;
+  $("report-1930").setAttribute("aria-expanded", "false");
+  $("report-copy").querySelector("span").textContent = "Copy";
 }
 
-async function callFamily(e) {
-  e.preventDefault();
-  const family = localStorage.getItem(FAMILY_KEY);
-  const me = localStorage.getItem(MY_KEY);
-  const status = $("family-call-status");
-  status.hidden = false;
-  if (!family || !me) {
-    status.textContent = !family ? "Save your trusted person's mobile number below first." : "Add your own mobile number below, so Pause can ring you and connect you.";
-    $("family-title").scrollIntoView({ behavior: "smooth" });
-    return;
-  }
-  status.textContent = "Calling... Your phone will ring. Answer it to talk to your family.";
-  try {
-    const res = await fetch("/api/family-call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ me, family }) });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || "The call could not be placed.");
-    status.textContent = "Your phone will ring now. Answer it: Pause connects you to your family.";
-  } catch (err) {
-    status.textContent = `${err.message} Opening your dialler.`;
-    window.location.href = `tel:${family}`;
-  }
+function openReport() {
+  $("report-script").textContent = helplineScript(currentResult || {});
+  $("report-box").hidden = false;
+  $("report-1930").setAttribute("aria-expanded", "true");
+  $("report-box").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("report-title").focus({ preventScroll: true });
+}
+
+// Copies a block of text and says so on the button that was tapped.
+async function copyText(sourceId, buttonId) {
+  const label = $(buttonId).querySelector("span");
+  try { await navigator.clipboard.writeText($(sourceId).textContent); label.textContent = "Copied"; }
+  catch { label.textContent = "Select the text above to copy"; }
 }
 
 // ---------- Wire up ----------
 document.addEventListener("DOMContentLoaded", () => {
   icons();
-  loadFamily();
+  installDialFallback();
   $("listen").onclick = startListening;
   loadCodeWord();
   $("code-form").onsubmit = (e) => {
@@ -529,10 +515,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("paid").onclick = showPaid;
   $("result-paid").onclick = showPaid;
   $("paid-back").onclick = () => { window.speechSynthesis?.cancel(); show("start"); };
-  $("paid-copy").onclick = async () => {
-    try { await navigator.clipboard.writeText($("paid-report").textContent); $("paid-copy").querySelector("span").textContent = "Copied"; }
-    catch { $("paid-copy").querySelector("span").textContent = "Select the text above to copy"; }
-  };
+  $("paid-copy").onclick = () => copyText("paid-report", "paid-copy");
   $("quick-cancel").onclick = () => { window.speechSynthesis?.cancel(); show("start"); };
   for (const b of document.querySelectorAll("[data-answer]")) b.onclick = () => answerQuick(b.dataset.answer);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -545,18 +528,6 @@ document.addEventListener("DOMContentLoaded", () => {
   $("cancel").onclick = () => { stopListening(); show("start"); };
   $("again").onclick = () => { window.speechSynthesis?.cancel(); $("typed").value = ""; show("start"); };
   $("voice-file").onchange = (e) => { const f = e.target.files[0]; if (f) check("", f); e.target.value = ""; };
-  $("call-family").onclick = callFamily;
-  $("family-form").onsubmit = (e) => {
-    e.preventDefault();
-    const bad = [];
-    for (const [input, key, label] of [["family-number", FAMILY_KEY, "trusted person's"], ["my-number", MY_KEY, "own"]]) {
-      const raw = $(input).value.trim();
-      const n = toIndianMobile(raw);
-      if (n) localStorage.setItem(key, n);
-      else if (!raw) localStorage.removeItem(key);
-      else bad.push(label);
-    }
-    loadFamily();
-    if (bad.length) $("family-saved").textContent = `Not saved: your ${bad.join(" and your ")} number. Use a 10-digit Indian mobile number, e.g. 98xxxxxxxx.`;
-  };
+  $("report-1930").onclick = openReport;
+  $("report-copy").onclick = () => copyText("report-script", "report-copy");
 });

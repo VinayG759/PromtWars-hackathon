@@ -134,8 +134,13 @@
           <i data-lucide="phone-off" aria-hidden="true"></i>
           <div><strong>Hang up now.</strong><span>Press the red button on your phone. You are allowed to.</span></div>
         </div>
-        <a id="call-family" class="big family" href="#"><i data-lucide="users" aria-hidden="true"></i><span>Call my family</span></a>
-        <p id="family-call-status" class="muted" aria-live="polite" hidden></p>
+        <button id="report-1930" class="big family" type="button" aria-controls="report-box" aria-expanded="false"><i data-lucide="phone-call" aria-hidden="true"></i><span>Report it: call 1930</span></button>
+        <div id="report-box" class="helpline-box" hidden>
+          <h2 id="report-title" tabindex="-1">Read this to the 1930 helpline</h2>
+          <a class="big family" href="tel:1930"><i data-lucide="phone-call" aria-hidden="true"></i><span>Call 1930 now</span></a>
+          <p id="report-script" class="report-script"></p>
+          <button id="report-copy" class="secondary" type="button"><i data-lucide="copy" aria-hidden="true"></i><span>Copy</span></button>
+        </div>
         <button id="result-paid" class="big report" type="button"><i data-lucide="siren" aria-hidden="true"></i><span>Already paid? Get help now</span></button>
       </div>
 
@@ -181,19 +186,9 @@
       <p class="report-note">You can also report at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>. If no money was lost, report the number on <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener">Chakshu (Sanchar Saathi)</a>.</p>
     </section>
 
-    <!-- Family number, set once -->
-    <section class="family-setup" aria-labelledby="family-title">
-      <h2 id="family-title"><i data-lucide="user-round-check" aria-hidden="true"></i> Your trusted person</h2>
-      <p>When a call looks like a scam, one tap connects you to this person: your phone rings, you answer, and Pause joins them in.</p>
-      <form id="family-form" class="family-form">
-        <label for="family-number">Trusted person's mobile</label>
-        <input id="family-number" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 98xxxxxxxx">
-        <label for="my-number">Your own mobile</label>
-        <input id="my-number" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 97xxxxxxxx">
-        <button class="secondary" type="submit">Save</button>
-      </form>
-      <p id="family-saved" class="muted" aria-live="polite"></p>
-      <h2 class="spaced"><i data-lucide="key-round" aria-hidden="true"></i> Family code word</h2>
+    <!-- Family code word, set once -->
+    <section class="family-setup" aria-labelledby="code-title">
+      <h2 id="code-title"><i data-lucide="key-round" aria-hidden="true"></i> Family code word</h2>
       <p>Agree on one odd word with your family, like "mango-rickshaw". A cloned voice will not know it. It stays only on this phone.</p>
       <form id="code-form" class="row">
         <label class="sr-only" for="code-word">Family code word</label>

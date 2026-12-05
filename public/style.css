@@ -72,7 +72,6 @@ textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 .action svg { width: 1.8rem; height: 1.8rem; flex: none; color: var(--danger); }
 .action span { display: block; color: var(--muted); }
 .family { background: var(--calm); color: #fff; }
-.family[aria-disabled=true] { background: #9fb3c4; }
 .report { background: #fff; color: var(--ink); border: 2px solid var(--ink); }
 
 .say { padding: 1rem 1.1rem; border-left: 5px solid var(--calm); background: var(--calm-soft); border-radius: 8px; }
@@ -88,9 +87,16 @@ textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 .family-setup h2 { display: flex; align-items: center; gap: .5rem; }
 .family-setup h2 svg { width: 1.3rem; height: 1.3rem; color: var(--calm); }
 .family-setup p { margin: 0 0 .75rem; color: var(--muted); }
-.family-form { display: grid; grid-template-columns: 1fr; gap: .4rem; max-width: 28rem; }
-.family-form label { font-weight: 600; margin-top: .35rem; }
-.family-form button { justify-self: start; margin-top: .5rem; }
+/* Report it: call 1930 */
+.helpline-box { display: grid; gap: .75rem; padding: 1.1rem; background: var(--bg); border: 2px solid var(--calm); border-radius: var(--radius); }
+.helpline-box h2 { margin: 0; }
+.helpline-box h2:focus { outline: none; }
+.report-script { margin: 0; padding: 1rem; background: #fff; border-radius: 10px; white-space: pre-line; font-size: 1.15rem; line-height: 1.6; }
+.helpline-box .secondary { justify-self: start; }
+
+/* tel: links on a device that cannot dial */
+.dial-note { display: grid; gap: .1rem; margin: 0; padding: .75rem 1rem; background: #fff; border: 2px solid var(--calm); border-radius: 10px; color: var(--ink); }
+.dial-number { font-size: 2.2rem; line-height: 1.1; letter-spacing: .04em; color: var(--calm); }
 .foot { max-width: 760px; margin: 0 auto; padding: 0 1.5rem 2rem; color: var(--muted); font-size: .9rem; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 [hidden] { display: none !important; }
