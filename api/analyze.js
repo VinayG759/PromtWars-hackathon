@@ -4,8 +4,8 @@
 // The rules are a floor: Claude can raise the alarm, never lower it below what the rules found.
 
 import { findRedFlags, verdictFromFlags } from "../public/lib/redflags.js";
+import { callTool } from "./_claude.js";
 
-const MODEL = "claude-haiku-5-5";
 const MAX_CHARS = 6000;
 const LEVEL = { unclear: 0, suspicious: 1, scam: 2 };
 
@@ -54,25 +54,9 @@ const TOOL = {
   },
 };
 
-export async function askClaude(text, { apiKey = process.env.ANTHROPIC_API_KEY, fetchImpl = fetch } = {}) {
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
-  const res = await fetchImpl("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 600,
-      system: SYSTEM,
-      tools: [TOOL],
-      tool_choice: { type: "tool", name: TOOL.name },
-      messages: [{ role: "user", content: `Transcript of the caller:\n"""${text}"""` }],
-    }),
-  });
-  if (!res.ok) throw new Error(`Claude request failed: ${res.status}`);
-  const data = await res.json();
-  const call = (data.content || []).find((block) => block.type === "tool_use");
-  if (!call) throw new Error("Claude returned no verdict");
-  return call.input;
+export function askClaude(text, { apiKey, fetchImpl } = {}) {
+  return callTool({ system: SYSTEM, tool: TOOL, content: `Transcript of the caller:
+"""${text}"""`, apiKey, fetchImpl });
 }
 
 // Merge the AI verdict with the rule floor into what the screen shows.

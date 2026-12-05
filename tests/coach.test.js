@@ -1,0 +1,106 @@
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import handler, { askCoach, applyFloor } from "../api/coach.js";
+import { findRedFlags } from "../public/lib/redflags.js";
+import { shouldCoach, coachView, nextStep, WAITING, MIN_NEW_CHARS, MIN_GAP_MS } from "../public/lib/coach.js";
+import { createServer } from "../server.js";
+
+function fakeRes() {
+  return {
+    statusCode: 200, body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(obj) { this.body = obj; return this; },
+  };
+}
+
+const COACH = { phase: "coach", next: "Ask them: which police station, and its landline?", say_this: "Which station are you calling from?", noticed: "", verdict: "suspicious" };
+const SCAM_TEXT = "You are under digital arrest. Do not tell your family. Transfer your savings to the RBI safe account now.";
+
+// ---------- API ----------
+
+test("askCoach forces the coach_step tool and returns its input", async () => {
+  let sent;
+  const fetchImpl = async (url, opts) => {
+    sent = JSON.parse(opts.body);
+    return { ok: true, json: async () => ({ content: [{ type: "tool_use", name: "coach_step", input: COACH }] }) };
+  };
+  const out = await askCoach("Hello, I am calling from the police station.", { apiKey: "test", fetchImpl });
+  assert.deepEqual(out, COACH);
+  assert.equal(sent.tool_choice.name, "coach_step");
+  assert.match(sent.messages[0].content, /calling from the police station/);
+});
+
+test("applyFloor turns a rules-scam into the verdict, whatever the AI said", () => {
+  const out = applyFloor(findRedFlags(SCAM_TEXT), COACH);
+  assert.equal(out.phase, "verdict");
+  assert.equal(out.verdict, "scam");
+  assert.match(out.next, /Hang up/);
+});
+
+test("applyFloor leaves a coaching step alone when the rules see no scam", () => {
+  assert.deepEqual(applyFloor([], COACH), COACH);
+});
+
+test("handler rejects GET with 405 and empty text with 400", async () => {
+  const r1 = fakeRes(); await handler({ method: "GET" }, r1); assert.equal(r1.statusCode, 405);
+  const r2 = fakeRes(); await handler({ method: "POST", body: { text: "  " } }, r2); assert.equal(r2.statusCode, 400);
+});
+
+test("without the AI the coach still gives a step, and the rules floor still applies", async () => {
+  const saved = process.env.ANTHROPIC_API_KEY;
+  delete process.env.ANTHROPIC_API_KEY;
+  const calm = fakeRes();
+  await handler({ method: "POST", body: { text: "Hello madam, I am calling from the police station." } }, calm);
+  const scam = fakeRes();
+  await handler({ method: "POST", body: { text: SCAM_TEXT } }, scam);
+  if (saved !== undefined) process.env.ANTHROPIC_API_KEY = saved;
+  assert.equal(calm.statusCode, 200);
+  assert.equal(calm.body.phase, "coach");
+  assert.match(calm.body.next, /ID number/);
+  assert.equal(scam.body.phase, "verdict");
+  assert.equal(scam.body.verdict, "scam");
+});
+
+// ---------- Screen rules ----------
+
+test("the coach asks again only after enough new speech, enough time, and nothing in flight", () => {
+  const base = { textLength: MIN_NEW_CHARS, lastLength: 0, now: MIN_GAP_MS, lastAt: 0, inFlight: false };
+  assert.equal(shouldCoach(base), true);
+  assert.equal(shouldCoach({ ...base, textLength: MIN_NEW_CHARS - 1 }), false);
+  assert.equal(shouldCoach({ ...base, now: MIN_GAP_MS - 1 }), false);
+  assert.equal(shouldCoach({ ...base, inFlight: true }), false);
+});
+
+test("a scam verdict turns the card red with one instruction and a See why button", () => {
+  const view = coachView({ phase: "verdict", verdict: "scam", next: "anything", say_this: "x", noticed: "do not tell relatives" });
+  assert.equal(view.tone, "scam");
+  assert.equal(view.next, "Hang up now. This is a scam.");
+  assert.equal(view.showWhy, true);
+  assert.match(view.heard, /do not tell relatives/);
+});
+
+test("a coaching step shows the next test and what to say, never red", () => {
+  const view = coachView(COACH);
+  assert.equal(view.tone, "suspicious");
+  assert.equal(view.next, COACH.next);
+  assert.equal(view.say, `Say: "${COACH.say_this}"`);
+  assert.equal(view.showWhy, false);
+  assert.equal(coachView(null).next, WAITING.next);
+});
+
+test("once a scam is called, a calmer later step cannot take it back", () => {
+  const scam = { phase: "verdict", verdict: "scam", next: "", say_this: "", noticed: "safe account" };
+  assert.equal(nextStep(scam, COACH), scam);
+  assert.equal(nextStep(COACH, scam), scam);
+  assert.equal(nextStep(COACH, null), COACH);
+});
+
+// ---------- Server route ----------
+
+const server = createServer().listen(0);
+after(() => server.close());
+
+test("the server routes /api/coach and rejects empty text with 400", async () => {
+  const res = await fetch(`http://localhost:${server.address().port}/api/coach`, { method: "POST", body: JSON.stringify({ text: "" }) });
+  assert.equal(res.status, 400);
+});

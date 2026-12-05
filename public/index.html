@@ -74,7 +74,16 @@
     <!-- 2. Listening -->
     <section id="listening" class="panel" hidden aria-labelledby="listening-title">
       <h1 id="listening-title"><span class="pulse" aria-hidden="true"></span> Listening...</h1>
-      <p class="lead">Keep the call on speaker. You do not need to say anything.</p>
+      <p class="lead">Keep the call on speaker. Pause shows you what to ask, silently.</p>
+      <div id="coach-card" class="verdict unclear" aria-live="polite">
+        <i id="coach-icon" data-lucide="ear" aria-hidden="true"></i>
+        <div>
+          <h2 id="coach-next">Let them talk. Pause is listening.</h2>
+          <p id="coach-say" hidden></p>
+          <p id="coach-heard" hidden></p>
+        </div>
+      </div>
+      <button id="coach-why" class="big primary" type="button" hidden><i data-lucide="list-checks" aria-hidden="true"></i><span>See why</span></button>
       <div id="flags-live" class="flags-live" aria-live="polite"></div>
       <div id="transcript" class="transcript" aria-live="polite"></div>
       <button id="check" class="big primary" type="button"><i data-lucide="shield-check" aria-hidden="true"></i><span>Check now</span></button>

@@ -6,6 +6,7 @@ import { blobToWav } from "./lib/wav.js";
 import { QUESTIONS, quickVerdict } from "./lib/quickcheck.js";
 import { STEPS, FIELDS, reportText } from "./lib/recovery.js";
 import { ASK, adviceFor, validateWord } from "./lib/codeword.js";
+import { shouldCoach, coachView, nextStep, WAITING } from "./lib/coach.js";
 
 const $ = (id) => document.getElementById(id);
 const screens = ["start", "quick-check", "paid-help", "listening", "checking", "result"];
@@ -53,6 +54,54 @@ function renderLive(interim = "") {
     .map((f) => `<span class="chip"><i data-lucide="triangle-alert" aria-hidden="true"></i>${f.trick}</span>`)
     .join("");
   icons();
+  maybeCoach();
+}
+
+// ---------- Live coach: one silent next step on screen while the call goes on ----------
+// Never spoken: on speakerphone the caller would hear it.
+let coach = { step: WAITING, lastLength: 0, lastAt: 0, inFlight: false, session: 0 };
+
+function resetCoach() {
+  coach = { step: WAITING, lastLength: 0, lastAt: 0, inFlight: false, session: coach.session + 1 };
+  renderCoach(WAITING);
+}
+
+async function maybeCoach() {
+  const text = finalText.trim();
+  if (!listening || !shouldCoach({ textLength: text.length, lastLength: coach.lastLength, now: Date.now(), lastAt: coach.lastAt, inFlight: coach.inFlight })) return;
+  const session = coach.session;
+  coach.inFlight = true;
+  coach.lastLength = text.length;
+  coach.lastAt = Date.now();
+  try {
+    const res = await fetch("/api/coach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const step = await res.json();
+    if (session !== coach.session || !listening) return; // stale: the person stopped or restarted
+    coach.step = nextStep(coach.step, step);
+    renderCoach(coach.step);
+  } catch {
+    // Network trouble: keep the last card, no popups. The live red flags still work on the device.
+  } finally {
+    if (session === coach.session) coach.inFlight = false;
+  }
+}
+
+function renderCoach(step) {
+  const view = coachView(step);
+  $("coach-card").className = `verdict ${view.tone}`;
+  const icon = document.createElement("i");
+  icon.id = "coach-icon";
+  icon.setAttribute("data-lucide", view.icon);
+  icon.setAttribute("aria-hidden", "true");
+  $("coach-icon").replaceWith(icon);
+  $("coach-next").textContent = view.next;
+  $("coach-say").textContent = view.say;
+  $("coach-say").hidden = !view.say;
+  $("coach-heard").textContent = view.heard;
+  $("coach-heard").hidden = !view.heard;
+  $("coach-why").hidden = !view.showWhy;
+  icons();
 }
 
 function startListening() {
@@ -64,9 +113,10 @@ function startListening() {
     return;
   }
   finalText = "";
+  listening = true;
+  resetCoach();
   renderLive();
   show("listening");
-  listening = true;
   recognizer = new Recognition();
   recognizer.lang = "en-IN";
   recognizer.continuous = true;
@@ -119,6 +169,7 @@ function stopRecording() {
 
 function stopListening() {
   listening = false;
+  coach.session += 1; // any coach answer still on its way is now stale
   if (recognizer) recognizer.stop();
   return stopRecording();
 }
@@ -283,7 +334,7 @@ function showQuestion() {
   const q = QUESTIONS[quickIndex];
   $("quick-step").textContent = `Question ${quickIndex + 1} of ${QUESTIONS.length}`;
   $("quick-title").textContent = q.ask;
-  speak(q.ask);
+  // Not read aloud: this screen is used during the call, and the caller could hear it.
 }
 
 function answerQuick(answer) {
@@ -422,7 +473,9 @@ document.addEventListener("DOMContentLoaded", () => {
   $("show-type").onclick = () => { $("type-form").hidden = false; $("typed").focus(); };
   $("type-form").onsubmit = (e) => { e.preventDefault(); check($("typed").value); };
   $("example").onclick = () => { $("type-form").hidden = false; $("typed").value = EXAMPLE; $("typed").focus(); };
-  $("check").onclick = async () => { const audio = await stopListening(); check($("transcript").textContent, audio); };
+  const checkNow = async () => { const audio = await stopListening(); check($("transcript").textContent, audio); };
+  $("check").onclick = checkNow;
+  $("coach-why").onclick = checkNow;
   $("cancel").onclick = () => { stopListening(); show("start"); };
   $("again").onclick = () => { window.speechSynthesis?.cancel(); $("typed").value = ""; show("start"); };
   $("voice-file").onchange = (e) => { const f = e.target.files[0]; if (f) check("", f); e.target.value = ""; };

@@ -1,4 +1,4 @@
-// Cloud Run entry point: serves the static app from public/ and the two API routes,
+// Cloud Run entry point: serves the static app from public/ and the API routes,
 // reusing the same handlers that run as Vercel functions. No dependencies.
 
 import http from "node:http";
@@ -6,11 +6,13 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import analyze from "./api/analyze.js";
+import coach from "./api/coach.js";
 import voice from "./api/voice.js";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const PORT = Number(process.env.PORT) || 8080;
 const MAX_JSON = 64 * 1024;
+const JSON_ROUTES = { "/api/analyze": analyze, "/api/coach": coach };
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -79,9 +81,9 @@ export function createServer() {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     const { pathname } = new URL(req.url, "http://localhost");
     try {
-      if (pathname === "/api/analyze") {
+      if (JSON_ROUTES[pathname]) {
         if (req.method === "POST") req.body = await readJson(req);
-        return await analyze(req, res);
+        return await JSON_ROUTES[pathname](req, res);
       }
       if (pathname === "/api/voice") return await voice(req, res);
       if (pathname === "/healthz") return res.status(200).json({ ok: true });
