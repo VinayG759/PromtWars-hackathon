@@ -155,3 +155,20 @@ textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 @media (max-width: 520px) {
   .bank-frame { padding: .85rem; }
 }
+
+/* ---------- Calm-under-panic pass: bigger targets, one look per role, red only for scam ---------- */
+body { font-size: 1.05rem; }
+.panel { gap: 1.1rem; }
+/* Every tappable thing is at least 56px tall, with room between them for a shaking hand. */
+.secondary, .link, .upload { min-height: 56px; }
+.secondary { padding: .85rem 1.25rem; font-size: 1.05rem; }
+.link, .upload { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .5rem .75rem; }
+.link.small { font-size: 1rem; }
+.actions, .answers { gap: 1rem; }
+textarea, input[type=tel], input[type=text], .fields input { min-height: 56px; font-size: 1.05rem; }
+/* The verdict is read in one glance. */
+#headline { font-size: clamp(1.9rem, 7vw, 2.6rem); line-height: 1.1; }
+.why { font-size: 1.25rem; line-height: 1.4; }
+/* Answers are equal choices, so they look equal; red stays for the scam verdict only. */
+.answer.yes, .answer.no { background: #fff; color: var(--calm); border: 3px solid var(--calm); }
+.answer.unsure { border-width: 3px; }
