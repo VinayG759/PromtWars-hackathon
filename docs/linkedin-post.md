@@ -7,7 +7,7 @@ Today I built Pause, solo, at #PromptWars: Fraud Shield by Hack2Skill, Google fo
 Pause helps someone on a scam call while the call is still happening, and tells them the one thing to do next. A "police officer" says you are under digital arrest, or a voice that sounds like your son says he is in trouble and needs money now.
 
 There are three ways in:
-- Listen on speaker: Pause hears the call from a second device and flags the tricks as the caller speaks.
+- Listen on speaker: Pause coaches you silently, one test at a time (ask their ID, ask the station's landline, say you will call back), and the moment the caller asks for money or secrecy it says: hang up now.
 - On this phone? Answer 3 questions: no microphone needed, so it works during any call, WhatsApp included.
 - I already paid: 1930 first, then the bank, the online complaint, and a report ready to read out on the call.
 

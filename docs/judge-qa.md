@@ -56,6 +56,12 @@ Then Pause does not say "clone". Panic makes real people forget, so a wrong or m
 ### 17. Why a code word and not voice matching against a saved recording?
 Clones are built to beat voice matching. In 2023 a Vice journalist got into his own bank account by playing an AI clone of his voice to the bank's voice ID. **[V: reported by [Vice](https://www.vice.com/en/article/dy7axa/how-i-broke-into-a-bank-account-with-an-ai-generated-voice)]** A "voice matches" result would be false reassurance. **[R]** A family code word is what the FBI already advises **[V: [FBI PSA, Dec 2024](https://www.ic3.gov/PSA/2024/PSA241203)]**. Nobody remembers it in a panic, so Pause makes the family set one up and asks for it at that moment. **[R]**
 
+### 18. Why not just give a verdict?
+Because the call is still going on. A scared person needs to know what to do *right now*, with the caller talking. So Pause coaches, one test at a time: ask their name and ID, ask the station's landline, then say "I will call the station back myself". Testing the caller exposes the scam: real officers accept a callback, scammers push back, demand secrecy or ask for money. The moment they do, the card says "Hang up now. This is a scam." **[V: api/coach.js, tests/coach.test.js]** on the behaviour; **[R]** that a callback separates real officers from scammers.
+
+### 19. Doesn't the scammer hear Pause?
+No. Nothing is spoken automatically while a call may still be on: not the coaching, the 3 questions, the result, or the code-word advice. On speakerphone, anything read aloud would reach the caller. The result has a "Read it aloud" button the person taps once the call is over. The only automatic speech is the "I already paid" screen, when the call is already over. **[V: public/app.js]** Screen-reader users should wear headphones during a call.
+
 ---
 
 ## Extra: questions to ask yourself before you go up
@@ -64,3 +70,4 @@ Clones are built to beat voice matching. In 2023 a Vice journalist got into his 
 - Can I say in two sentences where the voice check works (voice notes) and where it doesn't (through a speaker), and why that's fine?
 - Can I name the three doors and who each one is for?
 - Can I say what Pause does when the family word is wrong, and why it isn't "clone"?
+- Can I name the coach's three tests in order, and what makes it say "Hang up now"?

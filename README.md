@@ -29,32 +29,39 @@ The start screen offers three doors, one for each situation a person can be in.
 
 | Door | When to use it | What happens |
 |---|---|---|
-| **Listen on speaker** | The call is on one phone, and Pause is open on a second device (another phone, a laptop) | Pause hears the call and runs the **story check** (what the caller says). It also tries the voice check, but through a speaker that check is not reliable (see below) |
+| **Listen on speaker** | The call is on one phone, and Pause is open on a second device (another phone, a laptop) | Pause hears the call and **coaches** the person silently, one test at a time (ask name and ID, ask the station's landline, "I will call the station back myself"), until the caller gives themselves away. Then: "Hang up now. This is a scam." |
 | **On this phone? Answer 3 questions** | The person has only the phone the call is on, including WhatsApp and video calls | Three yes/no questions, no microphone needed. It stops early as soon as the answer is clear ([public/lib/quickcheck.js](public/lib/quickcheck.js)) |
 | **I already paid. Help me now** | The money has gone | The fastest steps in order, starting with 1930, plus a report to read out on the call ([public/lib/recovery.js](public/lib/recovery.js)) |
 
 There is also a small link on the start screen: **Got a voice note from "family"? Check the voice.** It uploads a voice note or recording to the voice check. This is where the voice check works best, because it gets the original audio.
 
-### 1. Listen on speaker
+### 1. Listen on speaker: live coaching
+
+A scared person does not need a verdict in the first ten seconds. They need to know what to do *while the call goes on*. So while Pause listens, it coaches: one next test at a time, shown silently on screen.
 
 ```mermaid
 flowchart LR
     A[Call on speaker] --> B[Browser speech-to-text]
-    A --> V[About 10 s of audio]
     B --> C[On-device red-flag rules<br/>instant, offline]
-    B --> E["/api/analyze<br/>Claude reads the transcript"]
-    C -- rules set the floor --> F[Combine]
-    E --> F
-    F --> G[One action, read aloud:<br/>hang up / call family / call 1930]
-    V --> W["/api/voice<br/>ElevenLabs watermark + AI or Not,<br/>in parallel"]
-    W -. arrives later, can only raise the alarm .-> G
+    B --> K["/api/coach<br/>Claude picks ONE next step"]
+    C -- rules set the floor --> K
+    K --> S[Silent coach card:<br/>next test, or 'Hang up now']
+    B -. Check now .-> E["/api/analyze<br/>full verdict + tricks"]
+    A -. about 10 s of audio .-> W["/api/voice<br/>can only raise the alarm"]
 ```
 
 1. The person puts the call on speaker and presses **Listen to the call**. If listening is not possible, they can type what the caller says.
-2. Speech-to-text runs in the browser (Web Speech API, `en-IN`). As the words come in, on-device rules ([public/lib/redflags.js](public/lib/redflags.js)) pick out nine tricks: arrest over video call, a claim to be a powerful agency, a parcel full of drugs, an ID "used in a crime", secrecy, a ban on hanging up, a demand for money, a request for an OTP or screen sharing, and a deadline.
-3. When the person presses **Check now**, the transcript goes to [api/analyze.js](api/analyze.js). Claude (`claude-haiku-5-5`) has to answer through a single tool call (`report_verdict`), so the reply always has the same shape: a verdict, a headline of up to 8 words, one reason, up to 3 quoted tricks with the truth that breaks each one, and a sentence the person can say before hanging up.
-4. The screen shows one action, reads it aloud, and offers big buttons: **Call my family** (a number the person saved earlier) and **Already paid? Call 1930**.
-5. The voice check runs alongside. The verdict never waits for it. If it finds an AI voice, the result becomes "This voice is fake. Hang up." Otherwise it changes nothing. Through a speaker it usually cannot tell (see below), so live calls rely on the story check.
+2. Speech-to-text runs in the browser (Web Speech API, `en-IN`). As the words come in, on-device rules ([public/lib/redflags.js](public/lib/redflags.js)) pick out the tricks: arrest over video call, a claim to be a powerful agency, a parcel full of drugs, an ID "used in a crime", secrecy, a ban on hanging up, a demand for money, a request for an OTP or screen sharing, and a deadline.
+3. **The coach card ([api/coach.js](api/coach.js), [public/lib/coach.js](public/lib/coach.js)).** Every few seconds, once enough new speech has arrived (at least 60 new characters and 6 seconds, one request at a time), Claude re-reads the conversation and returns **one** next move through a forced tool call (`coach_step`). The tests come in order:
+   1. Ask their full name and ID or badge number.
+   2. Ask which police station or office, and its landline number.
+   3. Say: *"I will call the station back myself."* Real officers accept this; scammers push back.
+   4. Ask for the notice by post, or to come to the station.
+4. **"Hang up now. This is a scam."** appears as soon as the caller demands money or a code, asks for secrecy, insists you stay on the line, or refuses a callback, or the story is impossible ("digital arrest"). The card also shows what it heard ("Heard: ...").
+5. **Safety rules for the coach:** the on-device rules are a floor here too: if they see a scam, the card says hang up whatever the AI says. A scam verdict is **sticky**: a calmer later step can never take the red card away. If the AI is unreachable, the card falls back to "Ask them: your name, ID number and police station?" and the rules still apply. It never says a call is safe.
+6. **Silent during the call.** Nothing is spoken automatically while a call may still be on, because on speakerphone the scammer would hear it.
+7. **Speed [V, our own test from the Vercel deploy on 5 Dec]:** about 1.5 to 2.5 seconds per coaching step.
+8. **Check now** gives the full verdict ([api/analyze.js](api/analyze.js)): a headline, one reason, up to 3 quoted tricks with the truth that breaks each one, and big buttons: **Call my family** and **Already paid? Call 1930**. The voice check runs alongside and can only raise the alarm (see below).
 
 ### 2. On this phone? Answer 3 questions
 
@@ -136,6 +143,7 @@ So Pause meets people where it can. If they have a second device, it listens on 
 - **The rules set a floor the AI cannot lower.** If the rules say *scam*, Claude can agree or go higher, but it can never bring the verdict down (`combine()` in [api/analyze.js](api/analyze.js), covered by tests).
 - **The voice check can only raise the alarm.** An AI-voice result turns any verdict into *scam*. Every other result, including a detector saying "human", is shown as *could not confirm* and changes nothing. The app never shows "sounds like a real person".
 - **A failed code word never concludes "clone", and a correct one never says "pay".** Both lead to calling back on the saved number (and 112 if someone may be in danger).
+- **Pause never talks over the call.** Nothing is spoken automatically while a call may still be on, so the scammer cannot hear that they have been caught. Speech is a tap on **Read it aloud** after the call, or the "I already paid" screen.
 - **It never says a call is safe.** The three verdicts are *scam*, *suspicious* and *unclear*. "Unclear" tells the person to call back on a number they already have.
 - **It works offline.** Pause installs from the browser as an app (PWA), and a service worker ([public/sw.js](public/sw.js)) keeps the app shell cached. With no network, the red-flag rules, the 3-question check and the "I already paid" steps still work.
 - **A slow check never blocks the answer.** If the AI or the voice check is slow or fails, the person still gets the rules' verdict and the action buttons.
@@ -147,7 +155,7 @@ So Pause meets people where it can. If they have a second device, it listens on 
 The people Pause is for are scared, rushed and often not comfortable with technology.
 
 - Each screen has one main button. Main buttons are at least 68 px tall with 21 px text, and body text is 18 px.
-- The verdict is **read aloud** (speech synthesis, Indian English, slightly slowed down), and a "Read it aloud" button repeats it.
+- **Nothing is spoken automatically while a call may still be on**: not the coach card, the 3 questions, the results, or the code-word advice, because on speakerphone the scammer would hear it. Results have a **Read it aloud** button (speech synthesis, Indian English, slightly slowed down) for the person to tap once the call is over. The only automatic speech is on the "I already paid" screen, when the call is over. Screen-reader users should use headphones during a call.
 - Short sentences in plain English that speak to the person directly ("You can hang up. You are allowed to.").
 - Works with the keyboard: native buttons and forms, labelled fields, a thick visible focus outline, and `aria-live` regions announce live flags and results to screen readers.
 - Icons come from Lucide and are hidden from screen readers. Colour is never the only signal: every verdict also has an icon and a headline.
@@ -177,8 +185,9 @@ Environment variables go in `.env`, which is never committed:
 
 ## Tests
 
-`npm test` uses Node's built-in test runner. There are **56 tests and all of them pass**. They cover:
+`npm test` uses Node's built-in test runner. There are **66 tests and all of them pass**. They cover:
 
+- **Live coach:** the request forces the `coach_step` tool, the rules floor turns a coaching step into "hang up" when the rules see a scam, without the AI the coach still gives a step, it asks again only after enough new speech and time with nothing in flight, a coaching step is never red, and once a scam is called a calmer step cannot take it back.
 - **Story rules:** a full digital-arrest script comes out as *scam*, an OTP request from a fake "RBI officer" is *scam*, an ordinary family call raises no flags, and one flag alone is only *suspicious*.
 - **AI safety:** the AI cannot lower a *scam* verdict set by the rules but can raise the alarm, the request to Claude forces the `report_verdict` tool call, and the API falls back to the rules when the AI is unavailable.
 - **3-question check:** fake police asking for money is *scam*, secrecy alone is enough to hang up, an official-sounding caller alone is *suspicious*, "not sure" is treated with caution, and all "no" never says safe.
@@ -209,7 +218,9 @@ Environment variables go in `.env`, which is never committed:
 server.js            Cloud Run entry: serves public/ and the API, no dependencies
 Dockerfile           container for Cloud Run
 public/              static app (index.html, app.js, style.css), PWA manifest and service worker
-public/lib/          red-flag rules, 3-question check, recovery steps, family code word, WAV encoder (shared and tested)
+public/lib/          red-flag rules, live coach view, 3-question check, recovery steps, family code word, WAV encoder (shared and tested)
+api/_claude.js       shared helper: one forced tool call to Claude
+api/coach.js         live coach: one next step per call, rules as a floor
 api/analyze.js       story check: rules + Claude, merged with the rules as a floor
 api/voice.js         voice check: ElevenLabs watermark + AI or Not, in parallel
 tools/scam-call.mjs  places the demo scam call to our own phone (demo only)
