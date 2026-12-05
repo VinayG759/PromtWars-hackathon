@@ -17,7 +17,7 @@ Some choices I made on purpose:
 - It never tells you a call is safe, or that a voice is real.
 - The on-device rules set a floor the AI cannot lower, and it keeps working offline.
 
-Who pays: banks, by showing Pause's check right before a large transfer to a new payee, the one moment every scam has to pass through. Families, for their parents.
+Who pays: banks, by showing Pause's check right before a large transfer to a new payee, the one moment every scam has to pass through. The app has a demo of exactly that. Families pay too, for their parents.
 
 English only for now. Indian languages come next.
 

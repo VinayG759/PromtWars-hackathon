@@ -146,12 +146,24 @@ The ideal Pause would listen inside the phone's own call screen. Phones do not l
 
 So Pause meets people where it can. If they have a second device, it listens on speaker. If they don't, the 3-question check works on the same phone during any call.
 
+## Check at the moment of payment (bank SDK demo)
+
+Some people will never open Pause. They pay on instinct while the caller is still talking. The one moment every scam has to pass through is the payment, and the bank's app is the only place that sees it. So Pause's business is a check the bank shows right before a large transfer to a new payee.
+
+The start screen has a small link, **Demo: how a bank app would use Pause**. It opens a plain, generic "Demo Bank" transfer (no real bank's name or look, clearly labelled as a demo; no money moves). Pressing **Pay** brings up the Pause check ([public/lib/paycheck.js](public/lib/paycheck.js)):
+
+1. *"Wait. Did someone on a call ask you to make this payment?"*
+2. *"Are you being told to keep it secret, or to hurry?"*
+
+Any **Yes** gives **"Stop. Do not pay."**: call them back on a number saved in your phone, the family-word question (if a word is saved), **Call 1930**, and **Check if they're real police**. Two **No** answers give "Payment would continue." It never says the payment is safe, and nothing is read aloud.
+
 ## Safety design
 
 - **The rules set a floor the AI cannot lower.** If the rules say *scam*, Claude can agree or go higher, but it can never bring the verdict down (`combine()` in [api/analyze.js](api/analyze.js), covered by tests).
 - **The voice check can only raise the alarm.** An AI-voice result turns any verdict into *scam*. Every other result, including a detector saying "human", is shown as *could not confirm* and changes nothing. The app never shows "sounds like a real person".
 - **A failed code word never concludes "clone", and a correct one never says "pay".** Both lead to calling back on the saved number (and 112 if someone may be in danger).
 - **Pause never talks over the call.** Nothing is spoken automatically while a call may still be on, so the scammer cannot hear that they have been caught. Speech is a tap on **Read it aloud** after the call, or the "I already paid" screen.
+- **Strict browser security.** A Content Security Policy and other security headers on every route (see Deploy).
 - **It never says a call is safe.** The three verdicts are *scam*, *suspicious* and *unclear*. "Unclear" tells the person to call back on a number they already have.
 - **It works offline.** Pause installs from the browser as an app (PWA), and a service worker ([public/sw.js](public/sw.js)) keeps the app shell cached. With no network, the red-flag rules, the 3-question check and the "I already paid" steps still work.
 - **A slow check never blocks the answer.** If the AI or the voice check is slow or fails, the person still gets the rules' verdict and the action buttons.
@@ -171,16 +183,18 @@ The people Pause is for are scared, rushed and often not comfortable with techno
 
 ## Run it locally
 
-Requirements: Node.js 20 or newer. No npm packages to install.
+Requirements: Node.js 20 or newer and the [Vercel CLI](https://vercel.com/docs/cli). No npm packages to install.
 
 ```bash
-npm test                          # runs the test suite, no network or keys needed
-node --env-file=.env server.js    # serves public/ and the API at http://localhost:8080
+npm test          # runs the test suite, no network or keys needed
+vercel dev        # serves public/ and the api/ functions locally
 ```
 
 ## Deploy
 
-The live app runs on **Vercel**: `public/` is served as static files and `api/analyze.js` and `api/voice.js` run as serverless functions. The same handlers are also packaged for **Google Cloud Run**: [server.js](server.js) serves the app and both API routes with no dependencies, and the [Dockerfile](Dockerfile) builds it on `node:22-slim`, running as a non-root user on port 8080 (`gcloud run deploy --source .`). The image never contains API keys: the Dockerfile copies only `package.json`, `server.js`, `api/` and `public/`. Keys are set as environment variables on the host.
+The live app runs on **Vercel**: `public/` is served as static files, and `api/coach.js`, `api/analyze.js` and `api/voice.js` run as serverless functions (`api/_claude.js` is a shared helper, not a route). API keys are set as Vercel environment variables, never in the repo.
+
+[vercel.json](vercel.json) adds security headers to every response: a strict Content Security Policy (scripts only from this site and the pinned icon library on unpkg, no inline scripts, no framing, network calls only to this site), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and a `Permissions-Policy` that allows the microphone for this site only and blocks camera and location.
 
 Environment variables go in `.env`, which is never committed:
 
@@ -193,7 +207,7 @@ Environment variables go in `.env`, which is never committed:
 
 ## Tests
 
-`npm test` uses Node's built-in test runner. There are **67 tests and all of them pass**. They cover:
+`npm test` uses Node's built-in test runner. There are **68 tests and all of them pass**. They cover:
 
 - **Live coach:** the request forces the `coach_step` tool, the rules floor turns a coaching step into "hang up" when the rules see a scam, without the AI the coach still gives a step, it asks again only after enough new speech and time with nothing in flight, a coaching step is never red, once a scam is called a calmer step cannot take it back, and the coach carries the family tests and the forgot-the-word rule.
 - **Story rules:** a full digital-arrest script comes out as *scam*, an OTP request from a fake "RBI officer" is *scam*, an ordinary family call raises no flags, and one flag alone is only *suspicious*.
@@ -203,7 +217,8 @@ Environment variables go in `.env`, which is never committed:
 - **Voice check:** a watermarked clone comes back AI-made with the model and date, the classifier catches a clone with no watermark, the watermark wins even when the classifier says human, one detector failing does not stop the other, a slow detector gives "could not decide" at the deadline instead of hanging, a missing key gives "could not decide" without calling anyone, oversized, empty and wrong-method requests are turned away, and internal error details are never sent to the browser.
 - **Family code word:** short or common words are refused with a reason, a forgotten word never concludes it is a clone and sends the person to call back and to 112, and even the right word is not a green light to pay.
 - **Audio:** recordings become 16 kHz mono WAV, keeping only the most recent seconds.
-- **Server:** serves the app with security headers, blocks path traversal, answers the health check, and refuses bad JSON and unknown methods.
+- **Payment-moment check:** a payment asked for on a call is stopped at once, hurry or secrecy alone is enough to stop, two "no" answers let it continue but never call it safe, nothing is decided until both are answered, and the stop advice sends the person to call back on a saved number.
+- **Security headers:** every route gets the headers in `vercel.json`, and the content security policy blocks framing and foreign scripts with no `unsafe-inline` or `unsafe-eval`.
 
 ## Honest limits
 
@@ -216,21 +231,20 @@ Environment variables go in `.env`, which is never committed:
 
 ## Roadmap
 
-1. **Check at the moment of payment (bank SDK):** some people will never open Pause and will pay on instinct. So the bank's app shows Pause's check ("Did someone just ask you for this money? What is your family word?") right before a large transfer to a new payee. The bank sees the payment, so Pause steps in at the exact moment the money would move. Not built yet.
+1. **Bank SDK:** ship the payment-moment check (demo below) as a component banks drop into their app, triggered on large transfers to new payees.
 2. **Indian languages:** Hindi first, then Tamil, Telugu, Kannada, Marathi and Bengali, for the rules, the questions, the prompts and the voice that reads the verdict.
 3. **Voice detection that survives phone audio:** test detectors on speaker and call-line recordings, and in a bank SDK check voice notes in the app where the original audio is available.
 
 ## Project layout
 
 ```
-server.js            Cloud Run entry: serves public/ and the API, no dependencies
-Dockerfile           container for Cloud Run
 public/              static app (index.html, app.js, style.css), PWA manifest and service worker
-public/lib/          red-flag rules, live coach view, 3-question check, recovery steps, family code word, WAV encoder (shared and tested)
+public/lib/          red-flag rules, live coach view, 3-question check, payment-moment check, recovery steps, family code word, WAV encoder (shared and tested)
 api/_claude.js       shared helper: one forced tool call to Claude
 api/coach.js         live coach: one next step per call, rules as a floor
 api/analyze.js       story check: rules + Claude, merged with the rules as a floor
 api/voice.js         voice check: ElevenLabs watermark + AI or Not, in parallel
+vercel.json          security headers for every route
 tools/scam-call.mjs  places the demo scam call to our own phone (demo only)
 tests/               node:test suites
 docs/                decisions log, lessons, research notes, judge Q&A
