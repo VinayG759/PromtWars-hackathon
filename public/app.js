@@ -211,12 +211,11 @@ function renderVoice(voice) {
   const box = $("voice-box");
   if (!voice || !voice.verdict) { box.hidden = true; return; }
   box.hidden = false;
-  box.className = `voice ${voice.verdict}`;
+  box.className = `voice ${voice.verdict === "ai_voice" ? "ai_voice" : "unclear"}`;
   const pct = typeof voice.score === "number" ? ` (${Math.round(voice.score * 100)}% sure)` : "";
   $("voice-text").textContent =
     voice.verdict === "ai_voice" ? `This voice is AI-generated${pct}. ${voice.label ? voice.label + ". " : ""}A cloned voice can sound exactly like someone you know.`
-    : voice.verdict === "human" ? "The voice sounds like a real person. A real person can still be a scammer."
-    : "The voice check could not decide. Trust what the caller is asking you to do.";
+    : "The voice check could not confirm this voice. Cloned voices can sound real, especially over a phone speaker. Call the person back on the number saved in your phone.";
 }
 
 function renderResult(r, voice = null) {
@@ -226,6 +225,8 @@ function renderResult(r, voice = null) {
   renderVoice(voice);
   const verdict = VERDICT_ICON[r.verdict] ? r.verdict : "unclear";
   $("verdict").className = `verdict ${verdict}`;
+  // Only tell the person to hang up when there is a warning sign; otherwise the screen would contradict itself.
+  document.querySelector(".action.hangup").hidden = verdict === "unclear";
   $("verdict-icon").setAttribute("data-lucide", VERDICT_ICON[verdict]);
   $("headline").textContent = r.headline;
   $("why").textContent = r.why;
