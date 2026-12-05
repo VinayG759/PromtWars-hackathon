@@ -214,7 +214,7 @@ function renderVoice(voice) {
   box.className = `voice ${voice.verdict}`;
   const pct = typeof voice.score === "number" ? ` (${Math.round(voice.score * 100)}% sure)` : "";
   $("voice-text").textContent =
-    voice.verdict === "ai_voice" ? `This voice is AI-generated${pct}. A cloned voice can sound exactly like someone you know.`
+    voice.verdict === "ai_voice" ? `This voice is AI-generated${pct}. ${voice.label ? voice.label + ". " : ""}A cloned voice can sound exactly like someone you know.`
     : voice.verdict === "human" ? "The voice sounds like a real person. A real person can still be a scammer."
     : "The voice check could not decide. Trust what the caller is asking you to do.";
 }
