@@ -47,7 +47,7 @@ button, .big { font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid #f2b632; outline-offset: 3px; }
 
 .type-form { display: grid; gap: .6rem; }
-textarea, input[type=tel] { width: 100%; font: inherit; padding: .8rem; border-radius: 12px; border: 2px solid #cfd6df; background: #fff; color: var(--ink); }
+textarea, input[type=tel], input[type=text] { width: 100%; font: inherit; padding: .8rem; border-radius: 12px; border: 2px solid #cfd6df; background: #fff; color: var(--ink); }
 textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 
 .transcript { min-height: 6rem; max-height: 14rem; overflow-y: auto; padding: 1rem; background: var(--ok-soft); border-radius: 12px; font-size: 1.05rem; white-space: pre-wrap; }
