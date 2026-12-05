@@ -1,8 +1,11 @@
 # Pause
 
-**Pause listens to a scam call while it is happening and tells a frightened person the one thing to do next: hang up, call family, or call 1930. Banks pay to put it inside their apps, and families pay for it for elderly parents.**
+**Pause tells a frightened person on a scam call the one thing to do next (hang up, call family, or call 1930) and checks whether the caller's voice is an AI clone. Banks pay to put it inside their apps, right before a large transfer, and families pay for it for elderly parents.**
 
-Live app: `<DEPLOYED_URL>` · Built for Fraud Shield: Fighting AI-Powered Scams (Hack2Skill x Google for Developers x Quad AI, PromptWars)
+Live app: **https://pause-scam-shield-brown.vercel.app** · Code: **https://github.com/VinayG759/PromtWars-hackathon**
+Built for Fraud Shield: Fighting AI-Powered Scams (Hack2Skill x Google for Developers x Quad AI, PromptWars)
+
+Claims are tagged: **[V]** verified, with a source · **[C]** a company's or official's own claim · **[R]** our reasoning.
 
 ---
 
@@ -12,49 +15,109 @@ The worst scams work while the call is still going on. A "police officer" says y
 
 | Fact | Source |
 |---|---|
-| Indians lost **over Rs 19,000 crore** to cyber fraud in 2025, across more than 21 lakh complaints. Another government count puts it at 28.15 lakh complaints. | I4C figures as reported by [GKToday](https://www.gktoday.in/why-indias-cyber-fraud-losses-are-surging-and-what-the-data-reveals-about-the-new-crime-economy) and [ThePrint](https://theprint.in/india/cybercrime-saw-24-spike-in-2025-indians-lost-rs-22495-crore-mainly-in-investment-scams/2859930) |
-| Senior citizens and women reported **Rs 7,769.63 crore** in losses in 2025 | Rajya Sabha reply, reported by [Asianet/ANI](https://newsable.asianetnews.com/india/senior-citizens-women-lost-rs-7-769-crore-to-cyber-fraud-in-2025-articleshow-u9oad8w) |
-| Digital arrest in 2024: **1,23,672 cases, Rs 1,935.51 crore lost** | Government data, reported by [Inc42](https://inc42.com/buzz/indians-lost-inr-1935-cr-to-digital-arrest-scams-in-2024-govt) |
+| Indians lost **over Rs 19,000 crore** to cyber fraud in 2025, across more than 21 lakh complaints. Another government count puts it at 28.15 lakh complaints. | **[V]** I4C figures as reported by [GKToday](https://www.gktoday.in/why-indias-cyber-fraud-losses-are-surging-and-what-the-data-reveals-about-the-new-crime-economy) and [ThePrint](https://theprint.in/india/cybercrime-saw-24-spike-in-2025-indians-lost-rs-22495-crore-mainly-in-investment-scams/2859930) |
+| Senior citizens and women reported **Rs 7,769.63 crore** in losses in 2025 | **[V]** Rajya Sabha reply, reported by [Asianet/ANI](https://newsable.asianetnews.com/india/senior-citizens-women-lost-rs-7-769-crore-to-cyber-fraud-in-2025-articleshow-u9oad8w) |
+| Digital arrest in 2024: **1,23,672 cases, Rs 1,935.51 crore lost** | **[V]** Government data, reported by [Inc42](https://inc42.com/buzz/indians-lost-inr-1935-cr-to-digital-arrest-scams-in-2024-govt) |
 
-Speed matters once money has been sent. Helpline officials say a report made in the first hour or two gives a much better chance of freezing the money ([Telangana Today](https://telanganatoday.com/golden-hour-rule-to-rescue-of-cyber-fraud-victims-in-hyderabad)). That figure comes from the officials, not from an audit.
+Speed matters once money has been sent. Helpline officials say a report made in the first hour or two gives a much better chance of freezing the money **[C]** ([Telangana Today](https://telanganatoday.com/golden-hour-rule-to-rescue-of-cyber-fraud-victims-in-hyderabad)).
 
-**Our view (reasoning, not a measured fact):** most scam tools ask a scared person to paste a message and then show a risk score. A number does not tell you what to do. Pause gives the person a calm second voice during the call and one action they can take.
+**Our view [R]:** most scam tools ask a scared person to paste a message and then show a risk score. A number does not tell you what to do. Pause gives the person a calm second voice during the call and one action they can take.
 
-## How it works
+## Three ways in
+
+The start screen offers three doors, one for each situation a person can be in.
+
+| Door | When to use it | What happens |
+|---|---|---|
+| **Listen on speaker** | The call is on one phone, and Pause is open on a second device (another phone, a laptop) | Pause hears the call and runs two checks: the **story check** (what the caller says) and the **voice check** (whether the voice was made by AI) |
+| **On this phone? Answer 3 questions** | The person has only the phone the call is on, including WhatsApp and video calls | Three yes/no questions, no microphone needed. It stops early as soon as the answer is clear ([public/lib/quickcheck.js](public/lib/quickcheck.js)) |
+| **I already paid. Help me now** | The money has gone | The fastest steps in order, starting with 1930, plus a report to read out on the call ([public/lib/recovery.js](public/lib/recovery.js)) |
+
+There is also a small link on the start screen: **Got a voice note from "family"? Check the voice.** It uploads a voice note to the voice check.
+
+### 1. Listen on speaker
 
 ```mermaid
 flowchart LR
     A[Call on speaker] --> B[Browser speech-to-text]
+    A --> V[About 10 s of audio]
     B --> C[On-device red-flag rules<br/>instant, offline]
-    C --> D[Live red flags on screen]
     B --> E["/api/analyze<br/>Claude reads the transcript"]
     C -- rules set the floor --> F[Combine]
     E --> F
     F --> G[One action, read aloud:<br/>hang up / call family / call 1930]
+    V --> W["/api/voice<br/>ElevenLabs watermark + AI or Not,<br/>in parallel"]
+    W -. arrives later, can only raise the alarm .-> G
 ```
 
 1. The person puts the call on speaker and presses **Listen to the call**. If listening is not possible, they can type what the caller says.
 2. Speech-to-text runs in the browser (Web Speech API, `en-IN`). As the words come in, on-device rules ([public/lib/redflags.js](public/lib/redflags.js)) pick out nine tricks: arrest over video call, a claim to be a powerful agency, a parcel full of drugs, an ID "used in a crime", secrecy, a ban on hanging up, a demand for money, a request for an OTP or screen sharing, and a deadline.
 3. When the person presses **Check now**, the transcript goes to [api/analyze.js](api/analyze.js). Claude (`claude-haiku-5-5`) has to answer through a single tool call (`report_verdict`), so the reply always has the same shape: a verdict, a headline of up to 8 words, one reason, up to 3 quoted tricks with the truth that breaks each one, and a sentence the person can say before hanging up.
 4. The screen shows one action, reads it aloud, and offers big buttons: **Call my family** (a number the person saved earlier) and **Already paid? Call 1930**.
+5. The voice check runs alongside. The verdict never waits for it. When it comes back, it can turn the result into "This voice is fake. Hang up." but it can never make it calmer.
+
+### 2. On this phone? Answer 3 questions
+
+A scared person often has only one phone, and the call is on it. Pause cannot hear that call (see [Why not inside the phone's dialler](#why-not-inside-the-phones-dialler)), so it asks three questions instead. Each one matches one part of a digital-arrest script:
+
+1. Do they say they are police, CBI, customs, a court, or your bank? *(a powerful identity)*
+2. Did they tell you not to hang up, or not to tell your family? *(isolation)*
+3. Are they asking you to send money, pay a fine, or share a code (OTP)? *(the demand)*
+
+A "yes" to isolation or to the demand is the scam itself, so Pause says "Hang up. This is a scam." at once, without asking the rest. "Not sure" is treated with caution, and all "no" answers still never say the call is safe. It works with no microphone and no network.
+
+### 3. I already paid. Help me now
+
+Six steps in the order that gives the best chance of freezing the money:
+
+1. **Call 1930**, the national cybercrime helpline (one tap).
+2. **Call your bank** and block card, UPI and net banking.
+3. **File the complaint** on cybercrime.gov.in (one tap).
+4. **Save the proof:** screenshots of the payment, the chat and the number.
+5. **Stop all contact.** Anyone offering to "recover" the money for a fee is also a scammer.
+6. **Tell your family.** These scams fool careful people.
+
+A short form (amount, time, how paid, transaction ID, where the money went, the scammer's number) builds a plain-text report to read out on the 1930 call or paste into the online complaint. It is stored only on the phone, in the browser.
 
 ## Two checks: the story and the voice
 
 | Check | What it looks at | Status |
 |---|---|---|
-| **Story check** | What the caller *says*: authority, secrecy, urgency, money. The on-device rules and Claude both read it. | Built and tested |
-| **Voice check** | Whether the caller's *voice* was made by AI. A clip of about 10 seconds is sent to Reality Defender's deepfake detection API ([api/voice.js](api/voice.js)). | In progress |
+| **Story check** | What the caller *says*: authority, secrecy, urgency, money. The on-device rules and Claude both read it. | **Live** |
+| **Voice check** | Whether the caller's *voice* was made by AI. About 10 seconds of audio goes to [api/voice.js](api/voice.js), which asks two detectors at the same time (below). An AI result from either one wins. | **Live** |
 
-The story check is the main defence and the voice check backs it up. Our reasoning: voice clones keep getting better, and phone audio is compressed, which hides the clues detectors look for. A clone, though, still has to tell the same story to get money: an emergency, secrecy, a payment. Checking the story still works when the voice sounds perfect.
+The voice check uses two signals:
+
+| Signal | What it is | How much to trust it |
+|---|---|---|
+| **ElevenLabs watermark** | ElevenLabs says it hides a mark in the speech it generates, and its API reads the mark back, naming the model and the date **[C]** | Proof when found, but only for ElevenLabs audio. Not finding it proves nothing. |
+| **AI or Not** | A general classifier for AI voices from any generator. It answers "AI" or "human" with a confidence. | A company's own detector **[C]**. A score, not proof. |
+
+**What we saw [V, our own test from the live Vercel deploy on 5 Dec]:** a clip of Vinay's ElevenLabs voice clone came back as AI-made in 1.9 seconds, labelled *"Made with Eleven Multilingual v2 on 2026-11-02. AI-generated voice detected (71% confident)"*. The 71% is AI or Not's score on our one clip, not a measured accuracy.
+
+**What the person sees:** "This voice is AI-generated" turns any verdict into *scam*. If AI or Not says human, the screen says *"The voice sounds like a real person. A real person can still be a scammer."* and the verdict does not get calmer. If neither detector decides, it says the check *could not decide*. Pause never says a voice, or a call, is safe.
+
+That is why the story check comes first and the voice check backs it up **[R]**. Voice clones keep getting better, and phone audio is compressed. A clone, though, still has to tell the same story to get money: an emergency, secrecy, a payment. Checking the story works even when the voice sounds perfect.
+
+## Why not inside the phone's dialler
+
+The ideal Pause would listen inside the phone's own call screen. Phones do not let ordinary apps do that:
+
+- **Android 10 and later** stopped third-party apps from capturing call audio **[V]** ([The Register](https://www.theregister.com/2022/04/22/google_banning_thirdparty_callrecording_apps/)).
+- **Google Play banned the workaround** (using the Accessibility API to record calls) from 11 May 2022 **[V]** ([9to5Google](https://9to5google.com/2022/04/21/google-will-block-all-third-party-call-recording-apps-on-play-store-from-may-11/amp/), [TechRadar](https://techradar.com/news/new-google-play-store-policy-cracks-down-on-call-recording-apps)).
+- **iOS** has never given apps access to call audio **[R: Apple's platform rule, no source linked here]**.
+
+So Pause meets people where it can. If they have a second device, it listens on speaker. If they don't, the 3-question check works on the same phone during any call.
 
 ## Safety design
 
 - **The rules set a floor the AI cannot lower.** If the rules say *scam*, Claude can agree or go higher, but it can never bring the verdict down (`combine()` in [api/analyze.js](api/analyze.js), covered by tests).
+- **The voice check can only raise the alarm.** An AI-voice result turns any verdict into *scam*. A "sounds like a real person" or "could not decide" result changes nothing, and the human result always carries the reminder that a real person can still be a scammer.
 - **It never says a call is safe.** The three verdicts are *scam*, *suspicious* and *unclear*. "Unclear" tells the person to call back on a number they already have.
-- **It works offline.** If the network or the AI fails, the browser answers from the on-device rules, so the person never hits a dead end.
-- **Nothing is stored.** Transcripts are not saved on any server. The family number stays only in the browser's `localStorage`.
-- **It gives an action, not a score.** Every result ends in something the person can do: hang up, call family, call 1930. It also links to cybercrime.gov.in and to Chakshu (Sanchar Saathi) for reporting.
-- **Model output is shown as plain text.** The page writes the AI's reply with `textContent`, never as HTML, and input is cut off at 6,000 characters.
+- **It works offline.** Pause installs from the browser as an app (PWA), and a service worker ([public/sw.js](public/sw.js)) keeps the app shell cached. With no network, the red-flag rules, the 3-question check and the "I already paid" steps still work.
+- **A slow check never blocks the answer.** If the AI or the voice check is slow or fails, the person still gets the rules' verdict and the action buttons.
+- **Nothing is stored on a server.** Transcripts and audio are not saved. The family number and the payment details stay only in the browser's `localStorage` on the person's phone.
+- **Model output is shown as plain text.** The page writes the AI's reply with `textContent`, never as HTML, input is cut off at 6,000 characters, and audio uploads are capped at 2 MB.
 
 ## Accessibility
 
@@ -63,9 +126,9 @@ The people Pause is for are scared, rushed and often not comfortable with techno
 - Each screen has one main button. Main buttons are at least 68 px tall with 21 px text, and body text is 18 px.
 - The verdict is **read aloud** (speech synthesis, Indian English, slightly slowed down), and a "Read it aloud" button repeats it.
 - Short sentences in plain English that speak to the person directly ("You can hang up. You are allowed to.").
-- Works with the keyboard: native buttons and forms, labelled fields, a thick visible focus outline, focus moves to the text box, and `aria-live` regions announce live flags and results to screen readers.
+- Works with the keyboard: native buttons and forms, labelled fields, a thick visible focus outline, and `aria-live` regions announce live flags and results to screen readers.
 - Icons come from Lucide and are hidden from screen readers. Colour is never the only signal: every verdict also has an icon and a headline.
-- If the browser has no speech-to-text, the page offers typing instead.
+- If the browser has no speech-to-text, the page offers typing or the 3-question check instead.
 
 ## Run it locally
 
@@ -80,49 +143,48 @@ Environment variables go in `.env`, which is never committed:
 
 | Name | Used by |
 |---|---|
-| `ANTHROPIC_API_KEY` | `api/analyze.js` (story check) |
-| `REALITY_DEFENDER_API_KEY` | `api/voice.js` (voice check, in progress) |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | demo call (in progress) |
-
-If no Anthropic key is set, the app still works and answers from the rules alone.
+| `ANTHROPIC_API_KEY` | `api/analyze.js` (story check). Without it, the app answers from the rules alone. |
+| `ELEVENLABS_API_KEY` | `api/voice.js` (voice check, watermark signal) |
+| `AIORNOT_API_KEY` | `api/voice.js` (voice check, general classifier). Each voice key is optional: with neither, the voice check answers "could not decide". |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `MY_PHONE_NUMBER` | Only [tools/scam-call.mjs](tools/scam-call.mjs), which places the demo scam call to our own phone. The app does not use them. |
 
 ## Tests
 
-`npm test` uses Node's built-in test runner. There are 13 tests and all of them pass. They cover:
+`npm test` uses Node's built-in test runner. There are **44 tests and all of them pass**. They cover:
 
-- a full digital-arrest script trips all the expected red flags and comes out as *scam*
-- an OTP request from a fake "RBI officer" comes out as *scam*
-- an ordinary family call raises no flags
-- one flag on its own is only *suspicious*, never a confident *scam*
-- every flag's explanation is short and in plain words
-- the AI cannot lower a *scam* verdict set by the rules, but it can raise the alarm
-- with no AI, the rules still give an answer the person can act on
-- the request to Claude forces the `report_verdict` tool call
-- the API turns away bad requests and falls back to the rules when the AI is unavailable
+- **Story rules:** a full digital-arrest script comes out as *scam*, an OTP request from a fake "RBI officer" is *scam*, an ordinary family call raises no flags, and one flag alone is only *suspicious*.
+- **AI safety:** the AI cannot lower a *scam* verdict set by the rules but can raise the alarm, the request to Claude forces the `report_verdict` tool call, and the API falls back to the rules when the AI is unavailable.
+- **3-question check:** fake police asking for money is *scam*, secrecy alone is enough to hang up, an official-sounding caller alone is *suspicious*, "not sure" is treated with caution, and all "no" never says safe.
+- **I already paid:** 1930 is the first step, the steps cover bank, online complaint, proof and the recovery-scam warning, and the report holds only what the person filled in.
+- **Voice check:** an AI result from either detector wins, a "human" result always carries the reminder, a missing key gives "could not decide" without calling anyone, oversized, empty and wrong-method requests are turned away, and internal error details are never sent to the browser.
+- **Audio:** recordings become 16 kHz mono WAV, keeping only the most recent seconds.
 
 ## Honest limits
 
-- **Speech-to-text makes mistakes**, especially with speakerphone audio, accents and mixed Hindi and English. The rules look for key phrases, so a missed word can mean a missed flag. Typing is always available as a backup.
-- **Deepfake detectors get worse on phone audio.** Compression and noise remove the clues they rely on, and published benchmarks show high false-alarm rates for some detectors. That is why the voice result backs up the story check and never replaces it.
+- **The voice check is not proof.** The watermark only proves ElevenLabs audio, and AI or Not is a classifier that can be wrong either way. Our 71% is from one clip, not an accuracy study.
+- **Not yet tested through a real speaker and microphone.** Our voice results come from clean audio files. Playing a call on speaker and recording it again may damage the watermark and lower the classifier's confidence. We will say so until we have tested it.
+- **Deepfake detectors get worse on phone audio [R].** Compression and noise remove the clues they rely on. That is why the voice result backs up the story check and never replaces it.
+- **Speech-to-text makes mistakes**, especially with speakerphone audio, accents and mixed Hindi and English. The rules look for key phrases, so a missed word can mean a missed flag. Typing and the 3-question check are always available.
 - **English only for now.** The rules and prompts are written in English. Hindi and other Indian languages are the next step.
-- **The listening mode needs Chrome or Edge**, because the Web Speech API is not available in every browser.
-- **It cannot hear the caller's audio directly.** The call has to be on speaker, near the device running Pause.
+- **Listening needs Chrome or Edge**, because the Web Speech API is not available in every browser.
+- **Listening needs a second device** for the call on speaker, because phones do not let apps hear their own calls.
 
 ## Roadmap
 
-1. **Indian languages:** Hindi first, then Tamil, Telugu, Kannada, Marathi and Bengali, for the rules, the prompts and the voice that reads the verdict.
-2. **Android call screen:** Pause appears during a call from an unknown number, without the person having to open a browser.
-3. **Bank SDK:** a component banks drop into their app. It sees the scam call and the payment attempt together, so it can step in right before the money moves.
+1. **Bank SDK:** banks drop the 3-question check into their app, shown right before a large transfer. The bank sees the payment, so Pause steps in at the exact moment the money would move.
+2. **Indian languages:** Hindi first, then Tamil, Telugu, Kannada, Marathi and Bengali, for the rules, the questions, the prompts and the voice that reads the verdict.
+3. **Test the voice check on real phone audio** (speaker to microphone, compressed call lines) and publish the results.
 
 ## Project layout
 
 ```
-public/            static app (index.html, app.js, style.css)
-public/lib/        red-flag rules, shared by the browser and the server
-api/analyze.js     story check: rules + Claude, merged with the rules as a floor
-api/voice.js       voice check (in progress)
-tests/             node:test suites
-docs/              decisions log, lessons, research notes
+public/              static app (index.html, app.js, style.css), PWA manifest and service worker
+public/lib/          red-flag rules, 3-question check, recovery steps, WAV encoder (shared and tested)
+api/analyze.js       story check: rules + Claude, merged with the rules as a floor
+api/voice.js         voice check: ElevenLabs watermark + AI or Not, in parallel
+tools/scam-call.mjs  places the demo scam call to our own phone (demo only)
+tests/               node:test suites
+docs/                decisions log, lessons, research notes, judge Q&A
 ```
 
 ## License
