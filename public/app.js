@@ -4,9 +4,10 @@
 import { findRedFlags } from "./lib/redflags.js";
 import { blobToWav } from "./lib/wav.js";
 import { QUESTIONS, quickVerdict } from "./lib/quickcheck.js";
+import { STEPS, FIELDS, reportText } from "./lib/recovery.js";
 
 const $ = (id) => document.getElementById(id);
-const screens = ["start", "quick-check", "listening", "checking", "result"];
+const screens = ["start", "quick-check", "paid-help", "listening", "checking", "result"];
 const FAMILY_KEY = "pause.familyNumber";
 
 const EXAMPLE =
@@ -175,7 +176,15 @@ async function check(text, audio = null) {
     const flags = findRedFlags(cleaned);
     result = offlineResult(flags);
   }
-  renderResult(result, await voicePromise);
+  renderResult(result);
+  // The voice check can take much longer than the story check: never make a scared person wait for it.
+  if (audio) {
+    $("voice-box").hidden = false;
+    $("voice-box").className = "voice";
+    $("voice-text").textContent = "Checking whether the voice is AI-generated...";
+    const voice = await voicePromise;
+    if (!$("result").hidden) renderResult(result, voice);
+  }
 }
 
 function voiceOnlyResult(voice) {
@@ -280,6 +289,60 @@ function answerQuick(answer) {
   else showQuestion();
 }
 
+// ---------- Already paid: steps + complaint details ----------
+const PAID_KEY = "pause.paidDetails";
+
+function buildPaid() {
+  $("paid-steps").replaceChildren(
+    ...STEPS.map((step) => {
+      const li = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = step.title;
+      const detail = document.createElement("span");
+      detail.textContent = step.detail;
+      li.append(title, detail);
+      if (step.action) {
+        const a = document.createElement("a");
+        a.className = step.id === "call1930" ? "big report-now" : "secondary";
+        a.href = step.action.href;
+        if (step.action.href.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; }
+        a.textContent = step.action.label;
+        li.append(a);
+      }
+      return li;
+    })
+  );
+  const saved = JSON.parse(localStorage.getItem(PAID_KEY) || "{}");
+  $("paid-form").replaceChildren(
+    ...FIELDS.map((f) => {
+      const label = document.createElement("label");
+      label.textContent = f.label;
+      const input = document.createElement("input");
+      input.name = f.id;
+      input.placeholder = f.placeholder;
+      input.value = saved[f.id] || "";
+      input.oninput = updateReport;
+      label.append(input);
+      return label;
+    })
+  );
+  updateReport();
+}
+
+function updateReport() {
+  const details = Object.fromEntries(new FormData($("paid-form")));
+  localStorage.setItem(PAID_KEY, JSON.stringify(details));
+  $("paid-report").textContent = reportText(details);
+}
+
+function showPaid() {
+  window.speechSynthesis?.cancel();
+  buildPaid();
+  show("paid-help");
+  icons();
+  speak("Act fast. First, call 1930, the cybercrime helpline. Then call your bank to block payments.");
+}
+
 // ---------- Trusted family number ----------
 function loadFamily() {
   const number = localStorage.getItem(FAMILY_KEY) || "";
@@ -302,6 +365,13 @@ document.addEventListener("DOMContentLoaded", () => {
   loadFamily();
   $("listen").onclick = startListening;
   $("quick").onclick = startQuick;
+  $("paid").onclick = showPaid;
+  $("result-paid").onclick = showPaid;
+  $("paid-back").onclick = () => { window.speechSynthesis?.cancel(); show("start"); };
+  $("paid-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("paid-report").textContent); $("paid-copy").querySelector("span").textContent = "Copied"; }
+    catch { $("paid-copy").querySelector("span").textContent = "Select the text above to copy"; }
+  };
   $("quick-cancel").onclick = () => { window.speechSynthesis?.cancel(); show("start"); };
   for (const b of document.querySelectorAll("[data-answer]")) b.onclick = () => answerQuick(b.dataset.answer);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

@@ -30,6 +30,9 @@
       <button id="quick" class="big outline" type="button">
         <i data-lucide="hand" aria-hidden="true"></i><span>On this phone? Answer 3 questions</span>
       </button>
+      <button id="paid" class="big danger-outline" type="button">
+        <i data-lucide="siren" aria-hidden="true"></i><span>I already paid. Help me now</span>
+      </button>
       <button id="show-type" class="link" type="button">Or type what they said</button>
       <form id="type-form" class="type-form" hidden>
         <label for="typed">What is the caller saying?</label>
@@ -51,6 +54,21 @@
         <button class="big answer unsure" type="button" data-answer="unsure"><i data-lucide="circle-help" aria-hidden="true"></i><span>Not sure</span></button>
       </div>
       <button id="quick-cancel" class="link" type="button">Go back</button>
+    </section>
+
+    <!-- 1c. Already paid: fastest steps to freeze the money -->
+    <section id="paid-help" class="panel" hidden aria-labelledby="paid-title">
+      <h1 id="paid-title">Act fast. The first hour matters most.</h1>
+      <p class="lead">Do these in order. Banks can still freeze money that has not been withdrawn.</p>
+      <ol id="paid-steps" class="steps"></ol>
+      <div class="report-box">
+        <h2>Your details for the complaint</h2>
+        <p class="muted">Fill what you know. It stays only on this phone. Read it out on the 1930 call or paste it online.</p>
+        <form id="paid-form" class="fields"></form>
+        <pre id="paid-report" class="report-text" aria-live="polite"></pre>
+        <button id="paid-copy" class="secondary" type="button"><i data-lucide="copy" aria-hidden="true"></i><span>Copy these details</span></button>
+      </div>
+      <button id="paid-back" class="link" type="button">Go back</button>
     </section>
 
     <!-- 2. Listening -->
@@ -88,7 +106,7 @@
           <div><strong>Hang up now.</strong><span>Press the red button on your phone. You are allowed to.</span></div>
         </div>
         <a id="call-family" class="big family" href="#"><i data-lucide="users" aria-hidden="true"></i><span>Call my family</span></a>
-        <a class="big report" href="tel:1930"><i data-lucide="phone-call" aria-hidden="true"></i><span>Already paid? Call 1930</span></a>
+        <button id="result-paid" class="big report" type="button"><i data-lucide="siren" aria-hidden="true"></i><span>Already paid? Get help now</span></button>
       </div>
 
       <div id="say-box" class="say" hidden>

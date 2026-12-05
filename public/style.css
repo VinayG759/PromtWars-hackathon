@@ -107,3 +107,16 @@ textarea:focus, input:focus { border-color: var(--calm); outline: none; }
 .answer.no { background: var(--calm); color: #fff; }
 .answer.unsure { background: #fff; color: var(--ink); border: 2px solid #cfd6df; }
 #quick-step { font-weight: 600; }
+
+.danger-outline { background: #fff; color: var(--danger); border: 2px solid var(--danger); }
+.steps { margin: 0; padding-left: 1.4rem; display: grid; gap: .9rem; }
+.steps li { padding-left: .3rem; }
+.steps li::marker { font-weight: 800; font-size: 1.2rem; color: var(--danger); }
+.steps strong { display: block; font-size: 1.15rem; }
+.steps span { display: block; color: var(--muted); margin: .15rem 0 .5rem; }
+.report-now { background: var(--danger); color: #fff; min-height: 3.6rem; }
+.report-box { padding: 1rem 1.1rem; background: var(--ok-soft); border-radius: 14px; display: grid; gap: .6rem; }
+.fields { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.fields label { display: grid; gap: .25rem; font-weight: 600; font-size: .95rem; }
+.fields input { font: inherit; padding: .65rem; border-radius: 10px; border: 2px solid #cfd6df; }
+.report-text { margin: 0; padding: .8rem; background: #fff; border-radius: 10px; white-space: pre-wrap; font-family: inherit; font-size: .95rem; }
