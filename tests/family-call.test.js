@@ -82,3 +82,16 @@ test("the trusted person hears who is calling and why before being joined", () =
   assert.ok(xml.includes(SAY_TO_FAMILY));
   assert.doesNotMatch(xml, /<Dial/);
 });
+
+test("the signature matches however the platform re-encodes the address or hands over the form", () => {
+  const params = { CallSid: "CA9", From: "+15550001111" };
+  const signed = "https://pause.test/api/family-twiml?to=%2B919000000001";
+  const sig = twilioSignature("secret", signed, params);
+  for (const url of ["/api/family-twiml?to=%2B919000000001", "/api/family-twiml?to=+919000000001".replace("+", "%2B")]) {
+    for (const body of [params, new URLSearchParams(params).toString()]) {
+      const res = fakeRes();
+      twimlHandler({ method: "POST", url, headers: { host: "pause.test", "x-twilio-signature": sig }, body }, res, { env: ENV });
+      assert.equal(res.statusCode, 200, `${url} / ${typeof body}`);
+    }
+  }
+});

@@ -38,6 +38,13 @@ export function isFromTwilio(token, url, params, signature) {
   return expected.length === given.length && crypto.timingSafeEqual(expected, given);
 }
 
+// The address of the call instructions. Built in one place, from the same parts, both when we hand it
+// to Twilio and when we check Twilio's signature on it, so the two always match byte for byte
+// (the raw request address can come back re-encoded by the hosting platform).
+export function twimlUrl(origin, params) {
+  return `${origin}/api/family-twiml?${new URLSearchParams(params)}`;
+}
+
 // The public address of this deployment, as the request reached it.
 export function originOf(req) {
   const host = req.headers["x-forwarded-host"] || req.headers.host;

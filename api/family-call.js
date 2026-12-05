@@ -7,7 +7,7 @@
 // call numbers verified in Twilio anyway).
 
 import { toIndianMobile } from "../public/lib/phone.js";
-import { twilioConfig, placeCall, originOf } from "./_twilio.js";
+import { twilioConfig, placeCall, originOf, twimlUrl } from "./_twilio.js";
 
 export const COOLDOWN_MS = 10 * 60 * 1000;
 const lastCall = new Map();
@@ -32,7 +32,7 @@ export default async function handler(req, res, { fetchImpl = fetch, env = proce
   const checked = checkRequest(req.body);
   if (checked.error) return res.status(checked.status).json({ error: checked.error });
 
-  const url = `${originOf(req)}/api/family-twiml?${new URLSearchParams({ to: checked.family })}`;
+  const url = twimlUrl(originOf(req), { to: checked.family });
   try {
     await placeCall({ to: checked.me, url, config, fetchImpl });
   } catch (err) {
