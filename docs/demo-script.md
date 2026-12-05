@@ -40,3 +40,11 @@ Checked against Twilio's trial docs on 5 Dec 2026.
    `node --env-file=.env tools/scam-call.mjs https://<domain>/demo/scam-call.mp3`
    Add `--twice` to play the clip two times in the same call.
 4. Answer on speaker, press any key at the trial notice, and hold the phone near the laptop.
+
+## Demo script 2: the quiet manipulation (use this one on stage)
+
+No trigger words: the "officer" never says OTP, arrest or transfer, and says you are the victim. Keyword rules see only surface words; the AI names every disguised request. About 75 seconds when spoken. Generate it with the clone the same way as script 1.
+
+> Good afternoon madam, am I speaking with Mrs. Lakshmi Rao? I am calling from the Andheri East police station, my name is Sub-Inspector Prakash Kadam. Please don't worry, you are not in any trouble. Actually we believe you are a victim. This morning we arrested a man who was opening bank accounts using other people's documents, and your name and Aadhaar number were in his file. We are contacting all the victims so that your savings are protected before this gang uses them. Madam, I will be honest, some bank staff are involved in this gang, so please do not visit your branch or call the bank today, it may alert them. Senior officers have asked us to keep the investigation confidential for a few days, so kindly don't discuss it with relatives or neighbours yet, we don't know who is connected. What we do in such cases is a standard fund protection process. Your balance is moved temporarily into a secured government account under the RBI, and returned to you within 24 hours with an official certificate. Many people have already done this today. In a moment you will receive a message with a six digit reference number from the portal, please read it to me so I can link your case file. Stay on the line with me, madam, I will guide you step by step.
+
+**What Pause shows (tested 5 Dec on the live app):** "Hang up. This is a scam." with five tricks, in order: the "secured government account" is the theft; the "six digit reference number" is an OTP; "do not call the bank" blocks the one check that would expose it; "do not tell relatives" isolates you; "stay on the line" keeps you from thinking.

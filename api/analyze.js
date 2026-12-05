@@ -21,7 +21,8 @@ if money was already sent, call 1930 (national cybercrime helpline) or report at
 Rules:
 - Never tell the person a call is safe. If you cannot tell, say so and tell them to verify by calling back on a number they already have.
 - Use short, plain English. No jargon. Speak to the person directly ("you").
-- Quote the caller's own words when you point out a trick.
+- Quote the caller's own words when you point out a trick. Order tricks from most dangerous to least.
+- Look past the wording: name disguised requests (a 'reference number' or 'verification code' is an OTP; a 'temporary', 'refundable' or 'secured' account is the theft) and manipulation (posing as a helper, blocking you from your bank or family).
 - Always call the report_verdict tool exactly once.`;
 
 const TOOL = {
@@ -36,7 +37,7 @@ const TOOL = {
       why: { type: "string", description: "One plain sentence: the single biggest reason." },
       tricks: {
         type: "array",
-        maxItems: 3,
+        maxItems: 5,
         items: {
           type: "object",
           properties: {
