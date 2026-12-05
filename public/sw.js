@@ -1,5 +1,5 @@
 // Keep the app shell available offline so the 3-tap check and the on-device rules work with no network.
-const CACHE = "pause-v10";
+const CACHE = "pause-v11";
 const SHELL = ["/", "/landing.css", "/landing/landing.js", "/app.html", "/style.css", "/app.js", "/lib/redflags.js", "/lib/quickcheck.js", "/lib/wav.js", "/lib/recovery.js", "/sdk/pause-check.js", "/sdk/pause-check.css", "/lib/codeword.js", "/lib/coach.js", "/lib/phone.js", "/icon.svg"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))));
@@ -14,7 +14,8 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        if (res.ok && url.origin === location.origin) caches.open(CACHE).then((c) => c.put(e.request, res.clone()));
+        // Copy the response now, before the page reads it: a body can only be read once.
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
         return res;
       })
       .catch(() => caches.match(e.request))
