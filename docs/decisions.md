@@ -10,7 +10,7 @@ Each decision is written the moment Vinay makes it. When one changes, edit its l
 6. **Build tool** (5 Dec, Vinay, confirmed with organisers onsite): any AI tool is allowed. We build with Claude Code; Antigravity stays installed as the listed prerequisite.
 7. **Deadline and deliverables** (brief): submissions close **2:00 PM, 5 Dec**. Three links: public GitHub repo, deployed link, LinkedIn post. Solo. Only the latest of 2 attempts counts. **Hack2Skill's AI evaluates the submission**: everything in English.
 8. **Idea** (5 Dec, Vinay said go): **Pause**, the hook stage. A calm second opinion for someone on a scam call right now: they speak or type what the caller says; it names the trick, gives one action (hang up, call family, 1930) and reads it aloud. Gives an action, not a score. Who pays: banks embed it in their app; families pay for elderly parents.
-9. **AI and hosting** (5 Dec, Vinay): Claude through the Anthropic API (key in `.env`); deploy on **Vercel**.
+9. **AI** (5 Dec, Vinay): Claude through the Anthropic API (key in `.env`). Hosting: see 10.
 10. **Deploy on Google Cloud Run** (submission form asks for a "Cloud run URL"): `server.js` + `Dockerfile`. Vercel stays as the prototype/backup host.
 11. **Voice check = ElevenLabs watermark + AI or Not Pro** (5 Dec, Vinay paid $5 for AI or Not). Reality Defender dropped (free plan is image-only).
 12. **Never call a voice real** (5 Dec, after our speaker test failed): through a phone speaker both detectors missed the clone. The app only ever raises the alarm on voice. Demo shows the voice check on an original voice note; live calls are caught by the story check and the 3-tap check. Said openly as an honest limit.

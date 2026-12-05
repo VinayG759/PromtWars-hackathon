@@ -1,8 +1,8 @@
 # Pause
 
-**Pause tells a frightened person on a scam call the one thing to do next (hang up, call family, or call 1930) and checks whether the caller's voice is an AI clone. Banks pay to put it inside their apps, right before a large transfer, and families pay for it for elderly parents.**
+**Pause tells a frightened person on a scam call the one thing to do next (hang up, call family, or call 1930) and checks voice notes for AI-cloned voices. Banks pay to put it inside their apps, right before a large transfer, and families pay for it for elderly parents.**
 
-Live app: **https://pause-scam-shield-brown.vercel.app** · Code: **https://github.com/VinayG759/PromtWars-hackathon**
+Live app: **https://pause-scam-shield-brown.vercel.app** (prototype host; the Google Cloud Run deploy replaces it) · Code: **https://github.com/VinayG759/PromtWars-hackathon**
 Built for Fraud Shield: Fighting AI-Powered Scams (Hack2Skill x Google for Developers x Quad AI, PromptWars)
 
 Claims are tagged: **[V]** verified, with a source · **[C]** a company's or official's own claim · **[R]** our reasoning.
@@ -29,11 +29,11 @@ The start screen offers three doors, one for each situation a person can be in.
 
 | Door | When to use it | What happens |
 |---|---|---|
-| **Listen on speaker** | The call is on one phone, and Pause is open on a second device (another phone, a laptop) | Pause hears the call and runs two checks: the **story check** (what the caller says) and the **voice check** (whether the voice was made by AI) |
+| **Listen on speaker** | The call is on one phone, and Pause is open on a second device (another phone, a laptop) | Pause hears the call and runs the **story check** (what the caller says). It also tries the voice check, but through a speaker that check is not reliable (see below) |
 | **On this phone? Answer 3 questions** | The person has only the phone the call is on, including WhatsApp and video calls | Three yes/no questions, no microphone needed. It stops early as soon as the answer is clear ([public/lib/quickcheck.js](public/lib/quickcheck.js)) |
 | **I already paid. Help me now** | The money has gone | The fastest steps in order, starting with 1930, plus a report to read out on the call ([public/lib/recovery.js](public/lib/recovery.js)) |
 
-There is also a small link on the start screen: **Got a voice note from "family"? Check the voice.** It uploads a voice note to the voice check.
+There is also a small link on the start screen: **Got a voice note from "family"? Check the voice.** It uploads a voice note or recording to the voice check. This is where the voice check works best, because it gets the original audio.
 
 ### 1. Listen on speaker
 
@@ -54,7 +54,7 @@ flowchart LR
 2. Speech-to-text runs in the browser (Web Speech API, `en-IN`). As the words come in, on-device rules ([public/lib/redflags.js](public/lib/redflags.js)) pick out nine tricks: arrest over video call, a claim to be a powerful agency, a parcel full of drugs, an ID "used in a crime", secrecy, a ban on hanging up, a demand for money, a request for an OTP or screen sharing, and a deadline.
 3. When the person presses **Check now**, the transcript goes to [api/analyze.js](api/analyze.js). Claude (`claude-haiku-5-5`) has to answer through a single tool call (`report_verdict`), so the reply always has the same shape: a verdict, a headline of up to 8 words, one reason, up to 3 quoted tricks with the truth that breaks each one, and a sentence the person can say before hanging up.
 4. The screen shows one action, reads it aloud, and offers big buttons: **Call my family** (a number the person saved earlier) and **Already paid? Call 1930**.
-5. The voice check runs alongside. The verdict never waits for it. When it comes back, it can turn the result into "This voice is fake. Hang up." but it can never make it calmer.
+5. The voice check runs alongside. The verdict never waits for it. If it finds an AI voice, the result becomes "This voice is fake. Hang up." Otherwise it changes nothing. Through a speaker it usually cannot tell (see below), so live calls rely on the story check.
 
 ### 2. On this phone? Answer 3 questions
 
@@ -83,8 +83,8 @@ A short form (amount, time, how paid, transaction ID, where the money went, the 
 
 | Check | What it looks at | Status |
 |---|---|---|
-| **Story check** | What the caller *says*: authority, secrecy, urgency, money. The on-device rules and Claude both read it. | **Live** |
-| **Voice check** | Whether the caller's *voice* was made by AI. About 10 seconds of audio goes to [api/voice.js](api/voice.js), which asks two detectors at the same time (below). An AI result from either one wins. | **Live** |
+| **Story check** | What the caller *says*: authority, secrecy, urgency, money. The on-device rules and Claude both read it. | **Live**. Carries live calls, with the 3-question check |
+| **Voice check** | Whether the caller's *voice* was made by AI. About 10 seconds of audio goes to [api/voice.js](api/voice.js), which asks two detectors at the same time (below). An AI result from either one wins. | **Live**. Works on original audio (voice notes, recordings). **Not reliable through a speaker** |
 
 The voice check uses two signals:
 
@@ -93,11 +93,18 @@ The voice check uses two signals:
 | **ElevenLabs watermark** | ElevenLabs says it hides a mark in the speech it generates, and its API reads the mark back, naming the model and the date **[C]** | Proof when found, but only for ElevenLabs audio. Not finding it proves nothing. |
 | **AI or Not** | A general classifier for AI voices from any generator. It answers "AI" or "human" with a confidence. | A company's own detector **[C]**. A score, not proof. |
 
-**What we saw [V, our own test from the live Vercel deploy on 5 Dec]:** a clip of Vinay's ElevenLabs voice clone came back as AI-made in 1.9 seconds, labelled *"Made with Eleven Multilingual v2 on 2026-11-02. AI-generated voice detected (71% confident)"*. The 71% is AI or Not's score on our one clip, not a measured accuracy.
+**What we found, in two tests on 5 Dec [V, our own tests]:**
 
-**What the person sees:** "This voice is AI-generated" turns any verdict into *scam*. If AI or Not says human, the screen says *"The voice sounds like a real person. A real person can still be a scammer."* and the verdict does not get calmer. If neither detector decides, it says the check *could not decide*. Pause never says a voice, or a call, is safe.
+| Test | Result |
+|---|---|
+| Vinay's ElevenLabs clone, **original audio file**, sent from the live deploy | **Caught** in 1.9 seconds, labelled *"Made with Eleven Multilingual v2 on 2026-11-02. AI-generated voice detected (71% confident)"*. The 71% is AI or Not's score on one clip, not a measured accuracy. |
+| The same clone **played through a phone speaker into the laptop microphone** | **Not caught by either detector.** The watermark was lost, and AI or Not said human. |
 
-That is why the story check comes first and the voice check backs it up **[R]**. Voice clones keep getting better, and phone audio is compressed. A clone, though, still has to tell the same story to get money: an emergency, secrecy, a payment. Checking the story works even when the voice sounds perfect.
+So the voice check works on voice notes and recordings, and through a speaker it is not reliable. That is exactly why Pause never calls a voice real.
+
+**What the person sees:** "This voice is AI-generated" turns any verdict into *scam*. Any other result reads: *"The voice check could not confirm this voice. Cloned voices can sound real, especially over a phone speaker. Call the person back on the number saved in your phone."* The verdict does not get calmer, and "Hang up now" appears only when there are warning signs. Pause never says a voice, or a call, is safe.
+
+On a live call, the story check and the 3-question check carry the weight **[R]**. A clone can sound perfect on speaker, but it still has to tell the same story to get money: an emergency, secrecy, a payment. Checking the story works whatever the voice sounds like.
 
 ## Why not inside the phone's dialler
 
@@ -112,7 +119,7 @@ So Pause meets people where it can. If they have a second device, it listens on 
 ## Safety design
 
 - **The rules set a floor the AI cannot lower.** If the rules say *scam*, Claude can agree or go higher, but it can never bring the verdict down (`combine()` in [api/analyze.js](api/analyze.js), covered by tests).
-- **The voice check can only raise the alarm.** An AI-voice result turns any verdict into *scam*. A "sounds like a real person" or "could not decide" result changes nothing, and the human result always carries the reminder that a real person can still be a scammer.
+- **The voice check can only raise the alarm.** An AI-voice result turns any verdict into *scam*. Every other result, including a detector saying "human", is shown as *could not confirm* and changes nothing. The app never shows "sounds like a real person".
 - **It never says a call is safe.** The three verdicts are *scam*, *suspicious* and *unclear*. "Unclear" tells the person to call back on a number they already have.
 - **It works offline.** Pause installs from the browser as an app (PWA), and a service worker ([public/sw.js](public/sw.js)) keeps the app shell cached. With no network, the red-flag rules, the 3-question check and the "I already paid" steps still work.
 - **A slow check never blocks the answer.** If the AI or the voice check is slow or fails, the person still gets the rules' verdict and the action buttons.
@@ -132,12 +139,16 @@ The people Pause is for are scared, rushed and often not comfortable with techno
 
 ## Run it locally
 
-Requirements: Node.js 20 or newer and the [Vercel CLI](https://vercel.com/docs/cli).
+Requirements: Node.js 20 or newer. No npm packages to install.
 
 ```bash
-npm test          # runs the test suite, no network or keys needed
-vercel dev        # serves public/ and the api/ functions at http://localhost:3000
+npm test                          # runs the test suite, no network or keys needed
+node --env-file=.env server.js    # serves public/ and the API at http://localhost:8080
 ```
+
+## Deploy
+
+Pause is deployed on **Google Cloud Run**. [server.js](server.js) serves the app and the two API routes (`/api/analyze`, `/api/voice`) with no dependencies, and the [Dockerfile](Dockerfile) builds it on `node:22-slim`, running as a non-root user on port 8080. The same `api/` handlers also run as Vercel functions, which hosted the prototype. The image never contains API keys: the Dockerfile copies only `package.json`, `server.js`, `api/` and `public/`. Set the keys as Cloud Run environment variables.
 
 Environment variables go in `.env`, which is never committed:
 
@@ -150,20 +161,20 @@ Environment variables go in `.env`, which is never committed:
 
 ## Tests
 
-`npm test` uses Node's built-in test runner. There are **44 tests and all of them pass**. They cover:
+`npm test` uses Node's built-in test runner. There are **50 tests and all of them pass**. They cover:
 
 - **Story rules:** a full digital-arrest script comes out as *scam*, an OTP request from a fake "RBI officer" is *scam*, an ordinary family call raises no flags, and one flag alone is only *suspicious*.
 - **AI safety:** the AI cannot lower a *scam* verdict set by the rules but can raise the alarm, the request to Claude forces the `report_verdict` tool call, and the API falls back to the rules when the AI is unavailable.
 - **3-question check:** fake police asking for money is *scam*, secrecy alone is enough to hang up, an official-sounding caller alone is *suspicious*, "not sure" is treated with caution, and all "no" never says safe.
 - **I already paid:** 1930 is the first step, the steps cover bank, online complaint, proof and the recovery-scam warning, and the report holds only what the person filled in.
-- **Voice check:** an AI result from either detector wins, a "human" result always carries the reminder, a missing key gives "could not decide" without calling anyone, oversized, empty and wrong-method requests are turned away, and internal error details are never sent to the browser.
+- **Voice check:** a watermarked clone comes back AI-made with the model and date, the classifier catches a clone with no watermark, the watermark wins even when the classifier says human, one detector failing does not stop the other, a slow detector gives "could not decide" at the deadline instead of hanging, a missing key gives "could not decide" without calling anyone, oversized, empty and wrong-method requests are turned away, and internal error details are never sent to the browser.
 - **Audio:** recordings become 16 kHz mono WAV, keeping only the most recent seconds.
+- **Server:** serves the app with security headers, blocks path traversal, answers the health check, and refuses bad JSON and unknown methods.
 
 ## Honest limits
 
-- **The voice check is not proof.** The watermark only proves ElevenLabs audio, and AI or Not is a classifier that can be wrong either way. Our 71% is from one clip, not an accuracy study.
-- **Not yet tested through a real speaker and microphone.** Our voice results come from clean audio files. Playing a call on speaker and recording it again may damage the watermark and lower the classifier's confidence. We will say so until we have tested it.
-- **Deepfake detectors get worse on phone audio [R].** Compression and noise remove the clues they rely on. That is why the voice result backs up the story check and never replaces it.
+- **The voice check does not work reliably through a speaker [V, our own test on 5 Dec].** Vinay's clone, played through a phone speaker into a laptop microphone, was missed by both detectors: the watermark was lost and AI or Not said human. On live calls, the story check and the 3-question check carry the weight.
+- **The voice check is not proof, even on original audio.** The watermark only proves ElevenLabs audio, and AI or Not is a classifier that can be wrong either way. Our 71% is from one clip, not an accuracy study.
 - **Speech-to-text makes mistakes**, especially with speakerphone audio, accents and mixed Hindi and English. The rules look for key phrases, so a missed word can mean a missed flag. Typing and the 3-question check are always available.
 - **English only for now.** The rules and prompts are written in English. Hindi and other Indian languages are the next step.
 - **Listening needs Chrome or Edge**, because the Web Speech API is not available in every browser.
@@ -173,11 +184,13 @@ Environment variables go in `.env`, which is never committed:
 
 1. **Bank SDK:** banks drop the 3-question check into their app, shown right before a large transfer. The bank sees the payment, so Pause steps in at the exact moment the money would move.
 2. **Indian languages:** Hindi first, then Tamil, Telugu, Kannada, Marathi and Bengali, for the rules, the questions, the prompts and the voice that reads the verdict.
-3. **Test the voice check on real phone audio** (speaker to microphone, compressed call lines) and publish the results.
+3. **Voice detection that survives phone audio:** test detectors on speaker and call-line recordings, and in a bank SDK check voice notes in the app where the original audio is available.
 
 ## Project layout
 
 ```
+server.js            Cloud Run entry: serves public/ and the API, no dependencies
+Dockerfile           container for Cloud Run
 public/              static app (index.html, app.js, style.css), PWA manifest and service worker
 public/lib/          red-flag rules, 3-question check, recovery steps, WAV encoder (shared and tested)
 api/analyze.js       story check: rules + Claude, merged with the rules as a floor
