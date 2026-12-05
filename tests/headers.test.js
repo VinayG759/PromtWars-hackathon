@@ -11,14 +11,14 @@ test("every route gets the security headers", () => {
   assert.ok(all, "a headers block for all routes");
   assert.equal(header("x-content-type-options"), "nosniff");
   assert.equal(header("referrer-policy"), "no-referrer");
-  assert.equal(header("x-frame-options"), "DENY");
+  assert.equal(header("x-frame-options"), undefined); // framing allowed for judging tools (decision 27)
   assert.match(header("permissions-policy"), /microphone=\(self\)/);
 });
 
 test("the content security policy blocks framing and foreign scripts", () => {
   const csp = header("content-security-policy");
   assert.match(csp, /default-src 'self'/);
-  assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /frame-ancestors \*/);
   assert.match(csp, /connect-src 'self'/);
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
 });
