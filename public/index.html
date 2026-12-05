@@ -30,6 +30,12 @@
   </header>
 
   <main id="top">
+    <aside class="judges" aria-label="Note for judges">
+      <i data-lucide="info" aria-hidden="true"></i>
+      <p><strong>For judges:</strong> Pause is used during a live call, so it can look like a simple page on its own. Please read "Test it yourself" (2 minutes) before trying it: it shows exactly how to test each feature.</p>
+      <a class="btn" href="#try"><i data-lucide="arrow-down" aria-hidden="true"></i><span>Test it yourself</span></a>
+    </aside>
+
     <!-- 1. Hero -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-text">
@@ -58,7 +64,7 @@
         <h2 id="problem-title">The scam is won during the call, by cutting the person off</h2>
       </header>
       <ol class="cycle" aria-label="The scam cycle">
-        <li><i data-lucide="phone-incoming" aria-hidden="true"></i><strong>Approach</strong><span>A call from "police", "CBI", a courier or a family member.</span></li>
+        <li><i data-lucide="phone-incoming" aria-hidden="true"></i><strong>Approach</strong><span>A call from "police", "CBI" or a courier, or a voice note from a "son" whose phone "fell in water".</span></li>
         <li class="hook"><i data-lucide="fish" aria-hidden="true"></i><strong>Hook</strong><span>Fear, then the real weapon: <b>isolation, urgency, secrecy</b>. "Don't hang up. Don't tell family. Don't call your bank."</span></li>
         <li><i data-lucide="indian-rupee" aria-hidden="true"></i><strong>Payment</strong><span>Money moves to a "safe account", or a code is read out.</span></li>
       </ol>
@@ -136,9 +142,9 @@
 
       <div class="cards">
         <article class="card">
-          <img src="/landing/voice.webp" width="688" height="430" loading="lazy" alt="Voice check on a voice note: 'This voice is fake. Hang up.' Made with Eleven Multilingual v2 on 2026-11-02.">
+          <div class="bank-art" aria-hidden="true"><i data-lucide="audio-waveform"></i><i data-lucide="arrow-right"></i><i data-lucide="hand-coins"></i></div>
           <h3><i data-lucide="audio-waveform" aria-hidden="true"></i>Voice check on voice notes</h3>
-          <p>ElevenLabs watermark plus AI or Not, together. In our test, a clone played through a phone speaker was not caught by either, so Pause tests the voice on voice notes, the caller on calls, and never calls a voice real.</p>
+          <p>A "son" on a voice note: phone in water, Rs 85,000 to a friend's account, "don't tell Papa". Pause runs the ElevenLabs watermark and AI or Not together and says "Do not send money". In our test, a clone played through a phone speaker was not caught by either, so Pause tests the voice on voice notes, the caller on calls, and never calls a voice real.</p>
         </article>
         <article class="card">
           <img src="/landing/family.webp" width="708" height="640" loading="lazy" alt="Family code word: agree on one odd word, like mango-rickshaw. A cloned voice will not know it.">
@@ -163,7 +169,7 @@
         <article class="card bank">
           <div class="bank-art" aria-hidden="true"><i data-lucide="landmark"></i><i data-lucide="arrow-right"></i><i data-lucide="shield-check"></i></div>
           <h3><i data-lucide="building-2" aria-hidden="true"></i>For banks: the payment moment</h3>
-          <p>Some people never open Pause and pay on instinct. The bank's app is the one place that sees the payment, so Pause shows its check right before a large transfer. Try "Demo: how a bank app would use Pause" in the app.</p>
+          <p>Some people never open Pause and pay on instinct. The bank's app is the one place that sees the payment, so a small kit shows Pause's check right before a large transfer. First question: "Did someone ask you for this money, by call, message or voice note?" Ready for a bank to drop in; no bank uses it yet. Try "Demo: how a bank app would use Pause" in the app.</p>
         </article>
       </div>
     </section>
@@ -206,8 +212,15 @@
         </article>
         <article class="test">
           <div class="test-head"><span class="letter">C</span><h3>A cloned voice note</h3></div>
-          <p>Press <strong>Got a voice note from "family"? Check the voice</strong> and upload any AI-generated voice note, for example one made with ElevenLabs. <em>Expect: "This voice is fake. Hang up."</em></p>
-          <!-- SAMPLE FILE SLOT: pending Vinay's yes/no on publishing a sample clip. -->
+          <p>A "son" asks Ma for Rs 85,000 for his exam fee: his phone fell in water, pay "friend Rohit's account" today, "don't tell Papa", "I can't call, I'm in the exam hall".</p>
+          <audio class="clip" controls preload="none" src="/demo/son-voice-note.mp3">Your browser cannot play this clip. Use the download link.</audio>
+          <p class="label"><i data-lucide="info" aria-hidden="true"></i><span>This is the builder's own voice, cloned with ElevenLabs, for testing.</span></p>
+          <a class="btn ghost" href="/demo/son-voice-note.mp3" download><i data-lucide="download" aria-hidden="true"></i><span>Download the test voice note</span></a>
+          <ol class="howto">
+            <li>Download the voice note.</li>
+            <li>Open <a href="/app.html">Pause</a> and press <strong>Got a voice note from "family"? Check the voice</strong>.</li>
+            <li>Pick the file. <em>Expect: "Do not send money. This voice is fake." and "Call them back on the number saved in your phone", with the model and date in the voice box below.</em></li>
+          </ol>
         </article>
         <article class="test">
           <div class="test-head"><span class="letter">D</span><h3>Already paid, and the code word</h3></div>
