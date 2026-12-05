@@ -106,6 +106,17 @@ So the voice check works on voice notes and recordings, and through a speaker it
 
 On a live call, the story check and the 3-question check carry the weight **[R]**. A clone can sound perfect on speaker, but it still has to tell the same story to get money: an emergency, secrecy, a payment. Checking the story works whatever the voice sounds like.
 
+## Family code word
+
+A cloned voice of your son can sound perfect, but it does not know the word your family agreed on. The FBI advises families to create a secret word or phrase to verify each other on suspicious calls **[V]** ([FBI PSA I-120324, Dec 2024](https://www.ic3.gov/PSA/2024/PSA241203)). Pause makes the family set one up, and asks for it at the moment of panic ([public/lib/codeword.js](public/lib/codeword.js)).
+
+- **Set once, kept on the phone.** The word is saved in setup, only in the browser on that phone. Pause refuses words that are too short (under 4 letters) or too common ("password", "family", "1234"...).
+- **Asked at the right moment.** On any warning result, Pause says *"Ask them: what is our family word?"* with two buttons: **They said it** and **They could not**.
+- **A wrong or forgotten word never means "clone".** Panic makes real relatives forget. So the answer is: *"Do not send any money yet."* Call them back on their saved number, and call **112** if you cannot reach them and fear they are in danger.
+- **The right word is not a green light to pay.** Pause still says to call back on the saved number before sending anything, because scammers can learn words too.
+
+**Why not match the voice against a saved recording?** Clones are made to beat voice matching. In 2023 a Vice journalist got into his own bank account by playing an AI clone of his voice to the bank's voice ID **[V: reported by [Vice](https://www.vice.com/en/article/dy7axa/how-i-broke-into-a-bank-account-with-an-ai-generated-voice)]**. A "voice matches" result would give exactly the false reassurance a scammer wants **[R]**. A shared secret does not depend on how the voice sounds.
+
 ## Why not inside the phone's dialler
 
 The ideal Pause would listen inside the phone's own call screen. Phones do not let ordinary apps do that:
@@ -120,10 +131,11 @@ So Pause meets people where it can. If they have a second device, it listens on 
 
 - **The rules set a floor the AI cannot lower.** If the rules say *scam*, Claude can agree or go higher, but it can never bring the verdict down (`combine()` in [api/analyze.js](api/analyze.js), covered by tests).
 - **The voice check can only raise the alarm.** An AI-voice result turns any verdict into *scam*. Every other result, including a detector saying "human", is shown as *could not confirm* and changes nothing. The app never shows "sounds like a real person".
+- **A failed code word never concludes "clone", and a correct one never says "pay".** Both lead to calling back on the saved number (and 112 if someone may be in danger).
 - **It never says a call is safe.** The three verdicts are *scam*, *suspicious* and *unclear*. "Unclear" tells the person to call back on a number they already have.
 - **It works offline.** Pause installs from the browser as an app (PWA), and a service worker ([public/sw.js](public/sw.js)) keeps the app shell cached. With no network, the red-flag rules, the 3-question check and the "I already paid" steps still work.
 - **A slow check never blocks the answer.** If the AI or the voice check is slow or fails, the person still gets the rules' verdict and the action buttons.
-- **Nothing is stored on a server.** Transcripts and audio are not saved. The family number and the payment details stay only in the browser's `localStorage` on the person's phone.
+- **Nothing is stored on a server.** Transcripts and audio are not saved. The family number, the family code word and the payment details stay only in the browser's `localStorage` on the person's phone.
 - **Model output is shown as plain text.** The page writes the AI's reply with `textContent`, never as HTML, input is cut off at 6,000 characters, and audio uploads are capped at 2 MB.
 
 ## Accessibility
@@ -161,13 +173,14 @@ Environment variables go in `.env`, which is never committed:
 
 ## Tests
 
-`npm test` uses Node's built-in test runner. There are **50 tests and all of them pass**. They cover:
+`npm test` uses Node's built-in test runner. There are **55 tests and all of them pass**. They cover:
 
 - **Story rules:** a full digital-arrest script comes out as *scam*, an OTP request from a fake "RBI officer" is *scam*, an ordinary family call raises no flags, and one flag alone is only *suspicious*.
 - **AI safety:** the AI cannot lower a *scam* verdict set by the rules but can raise the alarm, the request to Claude forces the `report_verdict` tool call, and the API falls back to the rules when the AI is unavailable.
 - **3-question check:** fake police asking for money is *scam*, secrecy alone is enough to hang up, an official-sounding caller alone is *suspicious*, "not sure" is treated with caution, and all "no" never says safe.
 - **I already paid:** 1930 is the first step, the steps cover bank, online complaint, proof and the recovery-scam warning, and the report holds only what the person filled in.
 - **Voice check:** a watermarked clone comes back AI-made with the model and date, the classifier catches a clone with no watermark, the watermark wins even when the classifier says human, one detector failing does not stop the other, a slow detector gives "could not decide" at the deadline instead of hanging, a missing key gives "could not decide" without calling anyone, oversized, empty and wrong-method requests are turned away, and internal error details are never sent to the browser.
+- **Family code word:** short or common words are refused with a reason, a forgotten word never concludes it is a clone and sends the person to call back and to 112, and even the right word is not a green light to pay.
 - **Audio:** recordings become 16 kHz mono WAV, keeping only the most recent seconds.
 - **Server:** serves the app with security headers, blocks path traversal, answers the health check, and refuses bad JSON and unknown methods.
 
@@ -192,7 +205,7 @@ Environment variables go in `.env`, which is never committed:
 server.js            Cloud Run entry: serves public/ and the API, no dependencies
 Dockerfile           container for Cloud Run
 public/              static app (index.html, app.js, style.css), PWA manifest and service worker
-public/lib/          red-flag rules, 3-question check, recovery steps, WAV encoder (shared and tested)
+public/lib/          red-flag rules, 3-question check, recovery steps, family code word, WAV encoder (shared and tested)
 api/analyze.js       story check: rules + Claude, merged with the rules as a floor
 api/voice.js         voice check: ElevenLabs watermark + AI or Not, in parallel
 tools/scam-call.mjs  places the demo scam call to our own phone (demo only)

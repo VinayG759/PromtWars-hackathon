@@ -50,6 +50,12 @@ Then they tap "On this phone? Answer 3 questions". It needs no microphone, so it
 ### 15. What if they already paid?
 "I already paid. Help me now" puts 1930 first, one tap, then the bank block, cybercrime.gov.in, saving proof, a warning that "recovery agents" are scammers too, and telling family. A short form builds the report they read out on the 1930 call, and it stays only on their phone. **[V: public/lib/recovery.js]** Early reports have a better chance of freezing the money. **[C: helpline officials, [Telangana Today](https://telanganatoday.com/golden-hour-rule-to-rescue-of-cyber-fraud-victims-in-hyderabad)]**
 
+### 16. What if a real relative, actually in trouble, forgets the family word?
+Then Pause does not say "clone". Panic makes real people forget, so a wrong or missing word only means "Do not send any money yet". Call them back on the number saved in your phone, and if you cannot reach them and fear they are in danger, call 112. Police never ask you to pay a stranger on a call. **[V: public/lib/codeword.js, tests]** And it works the other way: even the right word is not a green light to pay, because scammers can learn words too. **[V: same]**
+
+### 17. Why a code word and not voice matching against a saved recording?
+Clones are built to beat voice matching. In 2023 a Vice journalist got into his own bank account by playing an AI clone of his voice to the bank's voice ID. **[V: reported by [Vice](https://www.vice.com/en/article/dy7axa/how-i-broke-into-a-bank-account-with-an-ai-generated-voice)]** A "voice matches" result would be false reassurance. **[R]** A family code word is what the FBI already advises **[V: [FBI PSA, Dec 2024](https://www.ic3.gov/PSA/2024/PSA241203)]**. Nobody remembers it in a panic, so Pause makes the family set one up and asks for it at that moment. **[R]**
+
 ---
 
 ## Extra: questions to ask yourself before you go up
@@ -57,3 +63,4 @@ Then they tap "On this phone? Answer 3 questions". It needs no microphone, so it
 - Can I name the three verdicts and why "safe" isn't one?
 - Can I say in two sentences where the voice check works (voice notes) and where it doesn't (through a speaker), and why that's fine?
 - Can I name the three doors and who each one is for?
+- Can I say what Pause does when the family word is wrong, and why it isn't "clone"?

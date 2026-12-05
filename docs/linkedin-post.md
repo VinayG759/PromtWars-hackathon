@@ -13,6 +13,8 @@ There are three ways in:
 
 It also checks voice notes for AI clones with two detectors at once. On the original file it caught my own ElevenLabs clone in under 2 seconds, and even named the model and the date I made it. Then I played the same clone through a phone speaker, and neither detector caught it. So Pause never tells you a voice is real. On a live call, it watches what the caller asks for, because a perfect clone still has to ask for money and secrecy.
 
+The last piece is a family code word. The family sets one up once, and when a call looks wrong Pause asks: "what is our family word?" If they can't answer, it never says "clone", because real people forget things in a panic. It says: don't send money yet, call them back on their saved number, and call 112 if you fear they are in danger.
+
 Some choices I made on purpose:
 - It gives you an action, not a scam score. A frightened person needs to know what to do next, not a percentage.
 - It never tells you a call is safe, or that a voice is real.
