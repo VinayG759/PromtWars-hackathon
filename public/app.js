@@ -483,12 +483,16 @@ function loadFamily() {
 }
 
 async function callFamily(e) {
+  e.preventDefault();
   const family = localStorage.getItem(FAMILY_KEY);
   const me = localStorage.getItem(MY_KEY);
-  if (!family || !me) return; // the link itself opens the dialler, or the setup section
-  e.preventDefault();
   const status = $("family-call-status");
   status.hidden = false;
+  if (!family || !me) {
+    status.textContent = !family ? "Save your trusted person's mobile number below first." : "Add your own mobile number below, so Pause can ring you and connect you.";
+    $("family-title").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
   status.textContent = "Calling... Your phone will ring. Answer it to talk to your family.";
   try {
     const res = await fetch("/api/family-call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ me, family }) });
@@ -544,12 +548,15 @@ document.addEventListener("DOMContentLoaded", () => {
   $("call-family").onclick = callFamily;
   $("family-form").onsubmit = (e) => {
     e.preventDefault();
-    for (const [input, key] of [["family-number", FAMILY_KEY], ["my-number", MY_KEY]]) {
+    const bad = [];
+    for (const [input, key, label] of [["family-number", FAMILY_KEY, "trusted person's"], ["my-number", MY_KEY, "own"]]) {
       const raw = $(input).value.trim();
       const n = toIndianMobile(raw);
       if (n) localStorage.setItem(key, n);
       else if (!raw) localStorage.removeItem(key);
+      else bad.push(label);
     }
     loadFamily();
+    if (bad.length) $("family-saved").textContent = `Not saved: your ${bad.join(" and your ")} number. Use a 10-digit Indian mobile number, e.g. 98xxxxxxxx.`;
   };
 });

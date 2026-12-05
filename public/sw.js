@@ -1,5 +1,5 @@
 // Keep the app shell available offline so the 3-tap check and the on-device rules work with no network.
-const CACHE = "pause-v11";
+const CACHE = "pause-v12";
 const SHELL = ["/", "/landing.css", "/landing/landing.js", "/app.html", "/style.css", "/app.js", "/lib/redflags.js", "/lib/quickcheck.js", "/lib/wav.js", "/lib/recovery.js", "/sdk/pause-check.js", "/sdk/pause-check.css", "/lib/codeword.js", "/lib/coach.js", "/lib/phone.js", "/icon.svg"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))));
